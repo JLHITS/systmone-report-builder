@@ -42,7 +42,7 @@
       "where": [
         {
           "ask": "reading",
-          "cluster": "IFCCHBAMD",
+          "cluster": "IFCCHBAM",
           "which": "any",
           "is": "any"
         },

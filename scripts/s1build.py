@@ -998,7 +998,8 @@ def _description(plan, file):
     lines.extend(f"{key.title()}: {plan[key]}" for key in ("purpose", "basis") if key in plan)
     lines += ["Source: " + s for s in plan.get("sources", [])]
     lines += ["Assumed: " + a for a in plan.get("assumptions", [])]
-    lines.append("Not run. Import unverified. Check the data cut-off in Clinical Reporting.")
+    lines.append("Not run. SystmOne has refused every file made this way that was tried, so expect to build these from the steps. "
+                 "Check the data cut-off in Clinical Reporting.")
     if "COPD_REG" in plan.get("include", []):
         lines.append("The COPD register uses explicit resolution exclusions. Verify same-day cases locally.")
     if "CURRENT_SMOKER" in plan.get("include", []):
@@ -1037,7 +1038,7 @@ def _bundle(target, plan, file, raw, description, outputs):
             "reports": len(file.reports), "joins": sum(len(r.joins) for r in file.reports),
             "criteria": sum(len(r.criteria) for r in file.reports),
             "definition_check": "matched" if raw else "manual steps only",
-            "import": "unverified" if raw else "no file", "run": False, "gaps": gaps(file),
+            "import": "expect a refusal, see references/import-and-check.md" if raw else "no file", "run": False, "gaps": gaps(file),
             "sources": plan.get("sources", []),
             "catalogue_sha256": {p.name: digest(p) for p in (CLUSTERS, LIBRARY)},
             "sha256": {p.name: digest(p) for p in sorted(folder.iterdir())}
@@ -1045,7 +1046,7 @@ def _bundle(target, plan, file, raw, description, outputs):
         (folder / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         folder.rename(target)
     print(f"Written: {target} ({len(file.reports)} definitions). " +
-          ("Import unverified. Not run." if raw else "Manual steps only. No .rpt was made."))
+          ("SystmOne will probably refuse the .rpt, so send steps.txt with it. Not run." if raw else "Manual steps only. No .rpt was made."))
 
 
 def _main(args):
@@ -1075,7 +1076,7 @@ def _main(args):
             return 1
         if result.needs_review:
             return 3
-        print("Requested definitions match. Import and clinical results remain unverified.")
+        print("Requested definitions match. This says nothing about importing, or about the patients found.")
         return 0
     if len(args) == 3 and args[0] == "--bundle":
         plan = _json(args[1])

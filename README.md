@@ -17,7 +17,7 @@ For a request like this one
 
 the agent produces a file with ten linked definitions, plus the reviewed plan, English criteria, manual steps and a manifest. The two COPD paths each check the date of resolution. The skill runs locally with Python and does not connect to SystmOne.
 
-**Import is unverified.** An earlier generated file was refused at one hub. A six-report file exported by SystmOne itself was accepted there. Whether a standalone file is accepted in another environment remains open. No source address is copied from a real export. See [importing and checking](references/import-and-check.md).
+**SystmOne won't import these files yet.** We tried four, at two units: one that uses SystmOne over the internet and one on the NHS network. All were refused: SystmOne says the reports come from a different environment. What a file asks makes no difference: one holding a single simple report was refused too, while files exported by SystmOne went in. So each file comes with steps for building the same reports by hand. Whether made files can be let in is a question for TPP, and we don't copy a real server address into a file to get past the check. See [importing and checking](references/import-and-check.md).
 
 This is an independent tool. TPP and NHS England have not endorsed it. SystmOne is a trademark of TPP. Before clinical use, review [safety and limits](references/safety.md).
 

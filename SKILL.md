@@ -10,7 +10,9 @@ You turn a request into an **.rpt file** holding a small set of joined SystmOne 
 
 A wrong report still runs and gives a believable number, so most of the work is in getting the question right.
 
-**State three separate outcomes.** The script can verify the report definitions. Only a local import proves acceptance on that unit. Only a clinical review can validate the resulting list. An earlier standalone file was refused at one hub. The cause and the behaviour at other units are unconfirmed. Never copy a server address or other origin fields to change that outcome. See `references/import-and-check.md`.
+**Tell the person about importing before they try the file.** SystmOne has refused every file this skill made that we tried to import: four files, at two units, one on the internet and one on the NHS network. It takes files that came from its own environment, and these didn't. Changing what the reports ask doesn't help. So expect a refusal, say so at the start of your note, and always send `steps.txt` with the file. Never copy a server address or other origin fields from a real export to change that outcome. See `references/import-and-check.md`.
+
+**Keep three things apart in what you say.** The script checks that the file asks what the plan says. Only an import shows whether a unit takes it. Only a clinician can say whether the list is right.
 
 ## Before you start
 
@@ -45,7 +47,7 @@ If two readings give clinically different lists and nothing in the request settl
 
 - **Registers:** `references/registers.md` lists the ready-made ones. If one fits the question, use it with `include`: don't rebuild it. Some are narrower than the everyday meaning, asthma above all, and that page says what to use then.
 - **Codes:** search `references/clusters.tsv` for a national cluster. Use its short name.
-- **What is in that cluster?** For national non-drug refsets, start with the [NHS Primary Care Domain files](https://digital.nhs.uk/data-and-information/data-collections-and-data-sets/data-collections/primary-care-business-rules/quality-and-outcome-framework-qof-business-rules/primary-care-domain-reference-set-portal./). Record the release. Use TRUD for drug refsets. GP software may lag behind a release.  If the answer matters, look, don't guess from its name. OpenCodelists shows most of them, with no sign-in: `https://www.opencodelists.org/codelist/nhsd-primary-care-domain-refsets/afib_cod/` for codes, `https://www.opencodelists.org/codelist/nhs-drug-refsets/lit_cod/` for medicines. Put the cluster's own name in place of `afib` or `lit`, in small letters. If the page isn't there, say that you couldn't see what the cluster holds, and ask the person to look at it in SystmOne.
+- **What is in that cluster?** For national non-drug refsets, start with the [NHS Primary Care Domain files](https://digital.nhs.uk/data-and-information/data-collections-and-data-sets/data-collections/primary-care-business-rules/quality-and-outcome-framework-qof-business-rules/primary-care-domain-reference-set-portal./). Record the release. Use TRUD for drug refsets. GP software may lag behind a release. If the answer matters, look, don't guess from its name. OpenCodelists shows most of them, with no sign-in: `https://www.opencodelists.org/codelist/nhsd-primary-care-domain-refsets/afib_cod/` for codes, `https://www.opencodelists.org/codelist/nhs-drug-refsets/lit_cod/` for medicines. Put the cluster's own name in place of `afib` or `lit`, in small letters. If the page isn't there, say that you couldn't see what the cluster holds, and ask the person to look at it in SystmOne.
 - **No cluster fits?** Work down this list and stop at the first that works. Never supply a code from memory.
   1. The person's own agreed code list.
   2. SystmOne has about 2,000 more clusters than `clusters.tsv`. Ask the person to look for one under "Code in a cluster".
@@ -83,7 +85,7 @@ Use synthetic histories with expected outcomes. Include an in-case, an out-case 
 
 Lead with the final report names, who they find and the relevant exclusions. Give the .rpt when supported and package the plan, criteria, manual steps and manifest alongside it. If renaming the file for delivery, keep its bytes identical to the manifest entry. Include the assumptions, QOF version and any local case-finding definitions. State import status, whether the report was run and the data cut-off if known. Never infer a patient count.
 
-Explain **Reporting → Clinical Reporting → Import** and the earlier environment refusal. If refused, the steps and original plan remain available. Give the relevant checks from `references/import-and-check.md`. Ask for local clinical review before coding, recall, treatment or exclusions. Case finding identifies records for review and cannot establish a diagnosis.
+Explain **Reporting → Clinical Reporting → Import**, and that SystmOne will probably refuse the file. The way that works today is `steps.txt`: the same reports, typed in, then checked with `--check`. Give the relevant checks from `references/import-and-check.md`. Ask for local clinical review before coding, recall, treatment or exclusions. Case finding identifies records for review and cannot establish a diagnosis.
 
 ## Reading a report someone already has
 

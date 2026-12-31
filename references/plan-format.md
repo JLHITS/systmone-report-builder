@@ -112,11 +112,11 @@ If `clusters.tsv` has none for the medicine, use `by hand`:
 {"ask": "blood pressure", "which": "latest", "is": "over", "value": [140, 90]}
 ```
 
-For a latest numeric result with a second numeric exclusion, specify the two criteria together. For example, use the following pair only when the intended question explicitly calls for it and both clusters have been checked locally.
+For a latest numeric result with a second numeric exclusion, specify the two criteria together. For example, use the following pair only when the intended question explicitly calls for it and the cluster has been checked locally.
 
 ```json
 {"ask": "reading", "cluster": "IFCCHBAM", "which": "latest", "is": "at least", "value": 48}
-{"ask": "no later reading", "cluster": "IFCCHBAMD", "is": "any"}
+{"ask": "no later reading", "cluster": "IFCCHBAM", "is": "any"}
 ```
 
 - `is` can be `under`, `over`, `at most`, `at least`, `between` (two values) or `any` (no value).

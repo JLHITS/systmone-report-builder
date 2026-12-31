@@ -52,7 +52,7 @@
       "where": [
         {
           "ask": "reading",
-          "cluster": "IFCCHBAMD",
+          "cluster": "IFCCHBAM",
           "which": "latest",
           "is": "at least",
           "value": 75
@@ -66,7 +66,7 @@
       "where": [
         {
           "ask": "reading",
-          "cluster": "IFCCHBAMD",
+          "cluster": "IFCCHBAM",
           "which": "any",
           "is": "any"
         },

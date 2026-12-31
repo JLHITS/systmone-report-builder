@@ -4,13 +4,15 @@
 
 | The file | What happened when we imported it |
 |---|---|
-| Earlier standalone build | Refused at the one unit tested |
-| Exported by SystmOne, on the same connection | Imported. Six joined reports came in with new numbers of their own, and matched the original English read-back |
-| Exported by SystmOne somewhere else (two files, both shared publicly for others to import) | Refused |
+| Made by this skill: four files, of 1 to 12 reports | **Refused** at both units: one that connects over the internet, one on the NHS network (HSCN) |
+| Exported by SystmOne at the same unit | Imported, at both units. Six joined reports came in with new numbers of their own, and still matched the plan |
+| Exported by SystmOne somewhere else on the NHS network | Refused on the internet unit (two files). One of the two was then tried on the NHS network: all 10 reports imported |
 
-The message each time was that reports can't be imported from a different SystmOne environment.
+The message is that reports can't be imported from a different SystmOne environment.
 
-Native exports contain an origin field. The observations above do not establish which fields the importer checks or whether HSCN versus internet access explains the difference. An address from a real export must never be copied into a generated file. Keep the builder offline. Ask TPP whether there is a supported third-party report format, validator or test environment. [TPP integration routes](https://tpp-uk.com/resources/integration-request/)
+**What decides it is where the file came from, not what it asks.** The NHS network and the internet behave as two separate environments. The file that imported came from a different server address on the same network, so an export from one place can work at another. We haven't tried an internet export on the NHS network, and we don't know exactly how SystmOne decides.
+
+A file made by this skill came from no SystmOne at all, so both turn it away. Don't copy an address from a real export into one: the check belongs to TPP, and getting round it isn't a decision for a script or an agent. TPP can say whether made files can be let in, and how. Ask through whoever runs SystmOne for your organisation, or see [TPP's integration page](https://tpp-uk.com/resources/integration-request/).
 
 ### Reproducible acceptance test
 
@@ -19,7 +21,7 @@ Use an authorised test setting and an empty category. First establish that a sam
 ## Import it
 
 1. **Clinical Reporting**, then **Import**, then choose the `.rpt` file. The name must end in `.rpt`.
-2. If SystmOne says the reports are from a different SystmOne environment, it has refused the file and check whether anything was added before retrying. See "If it is refused" below.
+2. If SystmOne says the reports are from a different SystmOne environment, it has refused the file. Check that nothing was added. See "If it is refused" below.
 3. Otherwise it says how many reports it read. Press **Ok**.
 4. It then asks for a category. **Keep Existing Categories** leaves the set where the file says. If you choose another, it asks whether to move them there.
 5. Importing adds new copies. It doesn't replace reports with the same name, so importing twice gives you two of each.
@@ -51,7 +53,9 @@ python scripts/s1build.py --check plan.json built.rpt
 
 The default check compares the complete set. Both files must have unambiguous titles, unique report IDs, valid row ownership and closed, acyclic joins. The checker resolves links inside each file and compares types, operators, parameters, target titles, offsets, units and thresholds. Reassigned IDs, audit details and changed category names are allowed. Differences in moving-date fields are surfaced even if the two descriptions read alike. A difference can require local investigation without implying a different clinical result.
 
-Use `--check-subset` only when deliberately checking part of a larger export. It permits extra reports but rejects ambiguous titles and broken links. The checker can confirm that every report selects the same organisation group. Only local staff can confirm that it is the intended group. Keep exports private.
+Use `--check-subset` only when deliberately checking part of a larger export. It permits extra reports but rejects ambiguous titles and broken links. The checker can confirm that every report selects the same organisation group. Only local staff can confirm that it is the intended group.
+
+**Once it matches, others can import that export.** It came from SystmOne, so units on the same network should take it, and nobody else has to type the reports in. It holds no patients, but it does carry details of the organisation and staff it came from. Ask your organisation before you share one, and try it first at one of the places that will use it.
 
 | Exit | Interpretation |
 |---|---|

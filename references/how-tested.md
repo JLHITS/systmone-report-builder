@@ -1,6 +1,6 @@
 # What was tested, and what wasn't
 
-Done in December 2026 on one live SystmOne unit in England: a hub shared by several practices, not a practice's own unit. Only report definitions and totals were looked at. No patient record was opened or changed.
+Done in December 2026 on one live SystmOne unit in England: a hub shared by several practices, which connects over the internet. The import tests were then repeated by hand at a second unit, on the NHS network. Only report definitions and totals were looked at. No patient record was opened or changed.
 
 ## Current offline checks
 
@@ -10,16 +10,26 @@ The revised COPD register uses seven reports, so the smoking and age example now
 
 An additional comparison of 21 archived national exports found repeated titles in four files. Strict mode refuses ambiguous bindings. Criterion 302 was the most frequent unexplained setting and remains unsupported pending direct confirmation of its meaning. No native exports are distributed.
 
-## Historical import tests
+## Importing
+
+At the hub, over the internet:
 
 | Tested | Result |
 |---|---|
 | A file this skill wrote | **Refused.** SystmOne said reports can't be imported from a different SystmOne environment. See `import-and-check.md` |
 | One report exported by SystmOne on the same unit | Imported, as a second copy |
 | The original COPD example's six reports, made in SystmOne's Create Report window to the same plan, exported, imported to another category, and exported again | Imported. All six matched the plan both times, and the joins in the copy pointed at the copies |
-| Two files exported by SystmOne elsewhere | **Refused**, with the same message. Different origin fields were observed. The cause is unconfirmed |
+| Two files exported by SystmOne elsewhere, on the NHS network | **Refused**, with the same message |
 
-No standalone import has been confirmed. The six original definitions matched the earlier English comparison. One moving-date criterion had different internal calendar fields. The revised checker reports such differences.
+At a unit on the NHS network, on 31 December 2026:
+
+| Tested | Result |
+|---|---|
+| Three files this skill wrote: the original COPD example (6 reports), a diabetes register (1) and diabetes case finding (12). The last two came from version 1.3, run by Codex | **All refused**, with the environment message again |
+| One of the two files the hub had refused. Its server address wasn't this unit's | Imported, all 10 reports |
+| A new report made at the unit, exported and imported again | Imported |
+
+So no file this skill wrote has ever been imported, on either network. The six original definitions matched the earlier English comparison. One moving-date criterion had different internal calendar fields. The revised checker reports such differences.
 
 ## The file
 
@@ -82,7 +92,7 @@ Fresh agents, who had not seen this work, were given requests with and without t
 | 2, after changes | 24 of 24 | 16 of 24 |
 | 3, two new requests | 15 of 15 | Not tried |
 
-**Then from the public page alone.** On 31 December 2026 two fresh agents, both Claude, were given a request and either the link or the ZIP, and nothing else. The one with the ZIP had no internet and a request that wasn't in the examples. Both made a file that matched its plan, first time, and both warned that SystmOne might refuse it. The gaps they reported have been put right since. No other company's assistant has been tried.
+**Then from the public page alone.** On 31 December 2026 two fresh agents, both Claude, were given a request and either the link or the ZIP, and nothing else. The one with the ZIP had no internet and a request that wasn't in the examples. Both made a file that matched its plan, first time, and both warned that SystmOne might refuse it. The gaps they reported have been put right since. Codex has since made two diabetes files that read back cleanly. ChatGPT and Gemini haven't been tried.
 
 In round 3 the agent doing the marking was also asked what the list had missed. It found faults in work that had passed everything: a final list the closing checks never mentioned, a comparison that could not match, and a step that didn't name its box. Those came from the script's fixed wording and have been put right since, so the version you have hasn't been through a full round.
 
@@ -109,8 +119,8 @@ The original definitions were reviewed against the QOF v51 reports. A comparison
 
 ## Not tested
 
-- Importing at any other unit, or on the NHS network. Ours connects over the internet.
-- Any unit but the one hub, a practice's own unit included, and other versions of SystmOne.
+- Importing on the NHS network a file exported over the internet.
+- Running or counting reports at any unit but the one hub, and other versions of SystmOne.
 - Any result against patients' notes. That is for the people who use the report: see `import-and-check.md`.
 - The counts of a report that takes an earliest or latest from another. It saved and ran, but SystmOne doesn't allow the organisation group on one, so at the hub it could only count 0.
 - The way round for "the earliest of either" was checked by logic, on 200,000 made-up histories, and not in SystmOne.
