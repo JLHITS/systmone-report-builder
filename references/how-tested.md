@@ -2,6 +2,12 @@
 
 Done in December 2026 on one live SystmOne unit in England: a hub shared by several practices, which connects over the internet. The import tests were then repeated by hand at a second unit, on the NHS network. Only report definitions and totals were looked at. No patient record was opened or changed.
 
+## OpenCodelists in 1.5
+
+Codex used the public CTV3 catalogue and reviewed a published asthma attack list. A new synthetic request asked for active GMS patients aged 23 to 61 with a matching entry in the past 19 months. The practice file read back with all 13 distinct codes, the age limits and both date boundaries. The hub plan produced manual steps with an organisation group and no file. A documentation address was used in testing.
+
+These checks cover translation into a report definition. They do not establish clinical suitability, completeness of a list or import into any unit. No patients were involved. This release has not been tested with other agents.
+
 ## Current offline checks
 
 The original client trials below describe the earlier release. The revised builder checks linked targets, organisation-group consistency and the raw criteria before reporting a match. It also validates the handover against the files on disk. These tests do not demonstrate import or clinical accuracy.

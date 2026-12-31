@@ -57,7 +57,7 @@ If two readings give clinically different lists and nothing in the request settl
 - **No cluster fits?** Work down this list and stop at the first that works. Never supply a code from memory.
   1. The person's own agreed code list.
   2. SystmOne has about 2,000 more clusters than `clusters.tsv`. Ask the person to look for one under "Code in a cluster".
-  3. A published list on OpenCodelists (opencodelists.org). Read what is in it first: "published" there doesn't mean checked, and a list made for one study may hold codes they don't want.
+  3. For CTV3 use `scripts/s1codelist.py` as described in `references/opencodelists.md`. Also use it when someone specifies an OpenCodelists list directly. Search, review the pinned version and agree exact membership before resolving the gap. A research list can contain irrelevant codes. Keep register rules separate. On failure leave a `to agree` gap. For other coding systems check the original published definition manually.
   4. The NHS SNOMED CT browser (termbrowser.nhs.uk): find the condition's main code, and read what sits beneath it. It asks for a licence to be accepted first. That is for the person to do, so ask them to look it up, or to open it for you. Put the code, its exact name and where it was read in `because`, and list it as an assumption for a clinician to agree.
   5. If none of these works, put a `to agree` gap in the plan. They still get the whole shape of the search, and can see the one thing missing.
 - **Not a coded entry?** `references/report-builder-options.md` lists everything SystmOne can report on and what this skill can write into a file.
@@ -123,6 +123,7 @@ When a number looks wrong, check in this order: registration type, latest or any
 | `references/joins.md` | Comparing dates, earliest or latest, exclusions |
 | `references/national-rules.md` | QOF indicators or any national scheme |
 | `references/report-builder-options.md` | Something other than codes, ages and readings |
+| `references/opencodelists.md` | Finding CTV3 lists, checking codes or using an OpenCodelists version |
 | `references/clusters.tsv` | Search it for cluster names. Don't read it whole |
 | `references/import-and-check.md` | Handing over |
 | `references/safety.md` | The request touches treatment, safeguarding or payment, or has no cluster |

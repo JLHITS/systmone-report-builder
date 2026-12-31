@@ -1,5 +1,11 @@
 # Changes
 
+## 1.5
+
+- Added optional search and review of published OpenCodelists CTV3 lists. An agreed version or subset can resolve a named gap in a new plan. Every code is matched exactly and the source, date and CSV digest travel with the plan.
+- A changed download or an invalid selection leaves the input untouched. The existing offline compiler, register definitions and import settings are unchanged.
+- These lists are incomplete and can be out of date. Review them locally. No new live import was tested.
+
 ## 1.4
 
 **A made file has been imported, in one environment.** On 31 December 2026 an externally made `.rpt` was imported in an NHS SystmOne environment, after two values in it were corrected. This version writes both values itself.

@@ -23,6 +23,10 @@ One environment is not every environment. We haven't tried this with SystmOne ov
 
 This is an independent tool. TPP and NHS England have not endorsed it. SystmOne is a trademark of TPP. Before clinical use, review [safety and limits](references/safety.md).
 
+## Find CTV3 codes
+
+The optional [OpenCodelists lookup](references/opencodelists.md) searches published CTV3 lists. Review a version and its terms, then use the complete list or an agreed subset. The helper fetches only public list data. It leaves the original plan untouched and records the exact codes and source in a new plan. Check coverage against your own unit. The published lists cover only part of the vocabulary and can be out of date.
+
 ## Why not just ask a chatbot?
 
 Because a report that is slightly wrong looks the same as one that is right. Here the model only writes a **plan**, in words you can read. Python checks the structure, rejects unsupported combinations and reads the file back in English. The agent must verify its sources and a clinician must check the cohort locally.

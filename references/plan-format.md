@@ -75,6 +75,8 @@ Use a complete catalogue. Empty selections, blank evidence, duplicate JSON field
 
 ### Clusters and codes
 
+For a published CTV3 list, see [OpenCodelists](opencodelists.md). Use the helper to replace a named gap with exact codes and evidence before building.
+
 ```json
 {"ask": "cluster", "name": "COPDDIAG", "which": "latest"}
 {"ask": "no later cluster", "name": "COPDRES"}
