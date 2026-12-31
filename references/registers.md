@@ -38,6 +38,13 @@ Two things to say when you use them:
 - `COPD_REG` follows the rule, so someone can be on it from a COPD administrative code in the last two years (`COPDPROC`), with no diagnosis code.
 - `CURRENT_SMOKER` counts someone who has "smoker" and "ex-smoker" recorded on the same latest day.
 
+**Who `CURRENT_SMOKER` can miss.** It goes by the latest smoking entry of any kind, as SystmOne's own reports do. Pack-years entries ("Cigarette pack-years", and the calculated number of pack years) are smoking entries but don't say "smoker": they are in `SMOK` and not in `LSMOK` (OpenCodelists, version of 30 June 2026). So someone coded as a smoker, whose pack-years were added on a later day, drops off. Say so when missing a smoker would matter, and offer a second list for a person to look through:
+
+1. most recent `LSMOK`, with no more recent `EXSMOK`;
+2. in that, and not in `CURRENT_SMOKER`.
+
+Built from the code lists. We haven't run it.
+
 ## Today, or the end of the year?
 
 These registers answer "who is on it **today**?", which is what you want for finding and calling people. QOF is paid on the position at 31 March, so ages and "last 12 months" are counted from then. Someone who turns 17 in February is on this year's diabetes register for payment but won't be in `DM_REG` until their birthday. For figures that have to match a claim, use SystmOne's own QOF reports.

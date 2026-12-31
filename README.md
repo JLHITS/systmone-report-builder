@@ -79,7 +79,7 @@ An `.rpt` **exported from SystmOne** identifies the organisation and staff it ca
 
 Issues and pull requests are welcome, above all: a report that gave the wrong people, a setting the read-back calls `NOT READ`, or a rule that has changed. Say what SystmOne's Report Information window shows. Never include patient details, real exports or text copied from SystmOne's help.
 
-Run the tests with `python -m unittest discover tests`.
+Run the tests with `python -m unittest discover tests`. They are in the repository, not in the ZIP.
 
 ## Licence and sources
 

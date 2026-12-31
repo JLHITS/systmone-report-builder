@@ -74,6 +74,8 @@ Fresh agents, who had not seen this work, were given requests with and without t
 | 2, after changes | 24 of 24 | 16 of 24 |
 | 3, two new requests | 15 of 15 | Not tried |
 
+**Then from the public page alone.** On 31 December 2026 two fresh agents, both Claude, were given a request and either the link or the ZIP, and nothing else. The one with the ZIP had no internet and a request that wasn't in the examples. Both made a file that matched its plan, first time, and both warned that SystmOne might refuse it. The gaps they reported have been put right since. No other company's assistant has been tried.
+
 In round 3 the agent doing the marking was also asked what the list had missed. It found faults in work that had passed everything: a final list the closing checks never mentioned, a comparison that could not match, and a step that didn't name its box. Those came from the script's fixed wording and have been put right since, so the version you have hasn't been through a full round.
 
 These are small numbers. The same four requests were used in rounds 1 and 2, the skill was changed after each round, and the lists were written by the skill's author. They show that the instructions can be followed. They don't show that the reports are clinically right.

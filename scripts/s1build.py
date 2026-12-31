@@ -880,6 +880,9 @@ def check(plan: RptFile, built: RptFile) -> tuple[str, bool]:
 
 
 def main(args: list[str]) -> int:
+    if args in (["-h"], ["--help"]):
+        print(__doc__)
+        return 0
     if args == ["--registers"]:
         for name, r in library().get("registers", {}).items():
             print(f"{name:14} {r['says']}")

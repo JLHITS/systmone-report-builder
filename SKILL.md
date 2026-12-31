@@ -27,23 +27,23 @@ Save the .rpt where the person can download it, and give them the file, not a de
 
 ### 1. Pin down the question
 
-Write one sentence saying exactly who should be in the list. Settle these before building, from the request if it says, otherwise by choosing the sensible reading and stating it:
+Read `references/how-reports-behave.md` first: the traps are in it. Then write one sentence saying exactly who should be in the list. Settle these before building, from the request if it says, otherwise by choosing the sensible reading and stating it:
 
 | They say | Decide |
 |---|---|
 | "on the QOF register" | The national rule for this year, not just "has the code". Look in `references/registers.md` |
-| "over 65" | From 65, or from 66? SystmOne's own "over 65" includes 65 |
+| "over 65" | From 65, or from 66? If they can't be asked, use from 65, as SystmOne's own "over 65" does, and say so |
 | "currently" (smokes, takes, has) | The latest entry from the whole family, not any past entry |
 | "in the last year" | A moving 12 months, or since 1 April? |
 | "patients" | Registered for GMS (what QOF counts), or anyone with a record |
-| (nothing about where it runs) | A GP practice's own SystmOne unit, or a hub or PCN unit? A hub may have no active patients of its own. There, every report has to be given the group of practices, or it finds **0** patients, and a part that should leave people out leaves out nobody. Put `"unit": "hub"` in the plan. If the person says PCN, hub, federation or "all our practices", ask. If you can't, put `"not known"`, which marks the extra line in the steps |
+| (nothing about where it runs) | **Take it as a GP practice's own unit, make the file, and say so.** Only if the person says PCN, hub, federation or "all our practices", ask which unit they will run it in. A hub may have no active patients of its own. There, every report has to be given the group of practices, or it finds **0** patients, and a part that should leave people out leaves out nobody. For that put `"unit": "hub"` in the plan, or `"not known"` if they mentioned one and can't be asked. Either way the group's number is different at each hub, so you get steps and no .rpt |
 | "has not had" | Never, or not since a date? |
 
 If two readings give clinically different lists and nothing in the request settles it, ask. Ask once, with your suggested reading first. For the rest, decide and say so.
 
 ### 2. Find the building blocks
 
-- **Registers:** `references/registers.md` lists the ready-made ones. Use them with `include`: don't rebuild them.
+- **Registers:** `references/registers.md` lists the ready-made ones. If one fits the question, use it with `include`: don't rebuild it. Some are narrower than the everyday meaning, asthma above all, and that page says what to use then.
 - **Codes:** search `references/clusters.tsv` for a national cluster. Use its short name.
 - **What is in that cluster?** If the answer matters, look, don't guess from its name. OpenCodelists shows most of them, with no sign-in: `https://www.opencodelists.org/codelist/nhsd-primary-care-domain-refsets/afib_cod/` for codes, `https://www.opencodelists.org/codelist/nhs-drug-refsets/lit_cod/` for medicines. Put the cluster's own name in place of `afib` or `lit`, in small letters. If the page isn't there, say that you couldn't see what the cluster holds, and ask the person to look at it in SystmOne.
 - **No cluster fits?** Work down this list and stop at the first that works. Never supply a code from memory.
@@ -77,10 +77,10 @@ The script prints what each report really asks. Go through it line by line again
 
 ### 6. Hand it over
 
-Send the .rpt with a short note, in this order:
+Send the .rpt with a note a busy person will read to the end: a line or two for each point, in this order:
 
 1. **What it finds**: the one sentence, and which report to run.
-2. **What I assumed**: each choice from step 1.
+2. **What I assumed**: each choice from step 1 that could change the list. If you used a ready-made register, say that it follows QOF version 51 and that the version should be checked.
 3. **Importing it**: in SystmOne, **Clinical Reporting**, then **Import**. Say here that SystmOne may refuse it, as it did in our test, with a message about a different SystmOne environment.
 4. **If it is refused**: the same reports can be typed in. `python scripts/s1build.py --by-hand plan.json "Steps.txt"` writes the steps, ready to send. Offer them, or send them too if the person needs the list soon. If the plan has a gap or a hub's organisation group, the script can't write an .rpt and says so: then the steps are what you send.
 5. **Check before you use it**: the checks are in `references/import-and-check.md` and at the end of the steps. Give them in the note, and pick out the one that matters most here.

@@ -99,6 +99,13 @@ A shorter way is one report: most recent `LSMOK`, with no more recent `SMOK`. In
 
 **Not done since a date.** One report for the thing done in the period, then a last report: in the register, not in "done". This also finds people it was never done for.
 
+**The last result was high, and it is now overdue.** Three reports, then the group:
+1. most recent reading in the cluster, over the limit, at any date;
+2. any reading in the cluster since the date;
+3. in 1, and not in 2.
+
+Join 3 to the register or group. `examples/diabetes-last-hba1c-high-and-overdue.json` is one. Someone who has never had the test isn't found, because they have no last result: offer them as a second list. One report can ask for "most recent reading, over the limit, before the date" instead. For codes we know that finds the latest of all and then looks at its date, but we haven't tested it on readings.
+
 **New diagnosis in the last year.** *Earliest* code in the cluster + date in the last year. "Any code in the last year" would find every review and repeat entry as well.
 
 To leave out those since resolved, join that report to the register (or to a "still has the condition" report). Don't add "no more recent resolved code" to the *earliest* code: someone diagnosed, resolved and diagnosed again would be dropped. Say in the assumptions that a condition that came back after an old diagnosis isn't counted as new, and that an old diagnosis first coded this year, for example when a new patient's notes are summarised, looks new.

@@ -68,6 +68,7 @@ Read this before turning a clinical question into reports. Most wrong reports co
 - A reading can be asked for by its code or by cluster, as any reading or the most recent one, compared with a number.
 - "Most recent reading under 7" and "any reading under 7" are very different questions. Patients nearly always need the first.
 - Units aren't checked. A ratio can be stored as 0.65 or as 65, and laboratories have changed units over the years.
+- **HbA1c has two clusters.** `IFCCHBAM` holds monitoring tests only, and is the one the QOF rules use. `IFCCHBAMD` holds monitoring and diagnostic tests together. For "the last HbA1c" or "has had an HbA1c", use `IFCCHBAMD`: with the other, someone whose recent test was coded as diagnostic looks overdue. For a QOF indicator, use `IFCCHBAM`.
 - **A code isn't always a reading.** A few people have a blood pressure code with no figures behind it. The cluster `BP` counts them; the Blood Pressure page doesn't.
 - Blood pressure is its own kind of item. "More than 140/90" is true if **either** number is over. "Less than 140/90" is true only if **both** are under.
 

@@ -44,11 +44,11 @@ The file this makes holds six reports: the answer, and the five it is built from
 | Part | Needed | What it is |
 |---|---|---|
 | `question` | Yes | One sentence saying who should be in the list |
-| `folder` | Yes | The SystmOne category, or a category and a sub-category |
+| `folder` | Yes | The SystmOne category, or a category and a sub-category. If the person doesn't say, use `["Report builder", "<the condition>"]` |
 | `reports` | Yes | Your own reports, the final one first |
 | `include` | | Ready-made registers from `registers.md`. Join to them by the same name |
 | `assumptions` | | Every choice you made that the person didn't state |
-| `unit` | | `"practice"` (the default); `"hub"`, for a hub or PCN unit that reports on its member practices; or `"not known"`, when the person can't be asked. `"hub"` puts the organisation group on every report, the ready-made registers included. The person picks the group, so you get steps and no .rpt. `"not known"` gives one set of steps with those lines marked |
+| `unit` | | `"practice"` (the default); `"hub"`, for a hub or PCN unit that reports on its member practices; or `"not known"`, when they mentioned a hub or PCN and can't be asked. `"hub"` puts the organisation group on every report, the ready-made registers included. The person picks the group, so you get steps and no .rpt. `"not known"` gives one set of steps with those lines marked, and no .rpt either. If nobody mentioned a hub, leave `unit` out |
 | `basis` | | The rule document and version you followed |
 | `main` | | Only when there is more than one final report: the list of their keys |
 
