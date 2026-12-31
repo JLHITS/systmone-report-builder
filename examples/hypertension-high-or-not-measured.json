@@ -1,0 +1,25 @@
+{
+  "question": "Patients on the QOF hypertension register, under 80, whose latest blood pressure since 1 April 2026 was over 140/90, or who have had none since then",
+  "basis": "QOF business rules v51 (2026/27) for the register. The blood pressure part is a local question, not a QOF indicator",
+  "assumptions": [
+    "\"Over 140/90\" means either number is over",
+    "Every kind of blood pressure reading counts, including home readings, against the same 140/90",
+    "1 April 2026 itself counts as since April"
+  ],
+  "folder": ["Report builder", "Hypertension"],
+  "include": ["HYP_REG"],
+  "reports": [
+    {"key": "high", "title": "Latest blood pressure is over 140/90 and since 1 April 2026", "patients": "gms",
+     "where": [{"ask": "blood pressure", "which": "latest", "is": "over", "value": [140, 90]}, {"ask": "date", "after": "2026-03-31"}]},
+    {"key": "taken", "title": "Any blood pressure code since 1 April 2026", "patients": "gms",
+     "where": [{"ask": "cluster", "name": "BP", "which": "any"}, {"ask": "date", "after": "2026-03-31"}]},
+    {"key": "young", "title": "Hypertension register, under 80", "patients": "gms",
+     "where": [{"ask": "age", "under": 80}], "join": {"in all": "HYP_REG"}},
+    {"key": "none", "title": "Hypertension register, under 80, no blood pressure since 1 April 2026", "patients": "gms",
+     "join": {"in all": "young", "not in": "taken"}},
+    {"key": "above", "title": "Hypertension register, under 80, latest blood pressure over 140/90", "patients": "gms",
+     "join": {"in all": ["young", "high"]}},
+    {"key": "final", "title": "Hypertension under 80, blood pressure high or not taken since 1 April 2026", "patients": "gms",
+     "join": {"in any": ["above", "none"]}}
+  ]
+}

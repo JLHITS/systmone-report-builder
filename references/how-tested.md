@@ -1,0 +1,105 @@
+# What was tested, and what wasn't
+
+Done in December 2026 on one live SystmOne unit in England: a hub shared by several practices, not a practice's own unit. Only report definitions and totals were looked at. No patient record was opened or changed.
+
+## Importing
+
+| Tested | Result |
+|---|---|
+| Importing a file made from nothing | **Refused.** SystmOne said reports can't be imported from a different SystmOne environment. See `import-and-check.md` |
+
+So nothing here has been proved by importing it. The checks below compare with files SystmOne exported and with reports built by hand in its own window.
+
+## The file
+
+| Tested | Result |
+|---|---|
+| Reading real exports and writing them back, byte for byte | 26 files, all identical. The largest of our own holds 111 reports |
+| Files damaged on purpose | Refused, or the damage was kept exactly. Never quietly "repaired" |
+| Every claim in `rpt-format.md` marked *certain*, held against every report we had | 3,749 different reports, no exceptions |
+
+## The meaning of each setting
+
+Each setting was matched to the words SystmOne shows for it in Report Information or on its Create Report pages, using more than 60 reports. Then:
+
+| Tested | Result |
+|---|---|
+| Lines the read-back can't explain, in about 900 reports written by NHS staff | 5 of 3,380 |
+
+## Built by hand, then compared
+
+Small test reports were built in SystmOne's own Create Report window, exported by SystmOne, and compared with what the script writes for the same question.
+
+| Tested | Result |
+|---|---|
+| Reports with a matching plan | 26 |
+| The same, line for line | 19. Five of these were second tries at the ones typed wrongly |
+| The same but for a start day SystmOne keeps with a moving date | 2. The script writes the start day that SystmOne's own reports use |
+| Typed wrongly | 5. In each, SystmOne had not taken an age or a date we typed, because the cursor was still in the box |
+| Moving dates | SystmOne's page read back "24 months ago", "90 days ago" and "1st of April, this year" for the clicks the steps give. "6 months ago" also works when it is set up on the 31st |
+| The steps for a blood pressure, a count of entries and a reading | Followed on screen, and the exported reports matched the script's |
+
+This compares what the reports *ask*. It doesn't show that the patients found are the right ones.
+
+## Run, and the counts compared
+
+38 reports of the same kind were then built with the practices' group set, and run on their current GMS patients. Each question was asked two ways, with a report for the people one way found and the other didn't. We looked only at totals. They belong to the practices, so they aren't given here.
+
+| Question | Result |
+|---|---|
+| Does "after" leave out the day itself? | Yes. "After 1 April" missed those seen only on 1 April. "After 31 March" found them all |
+| Most recent entry, before a date: the latest of all, or the latest before it? | The latest of all. The totals fit exactly |
+| An exclusion with no organisation group, at a hub | Left out nobody. With the group, it left out exactly the people it should |
+| Current smoker: two reports, or one | The one-report way found nobody extra and missed fewer than 1 in 1,000 |
+| Does "Over 65" include people who are 65? | Yes, all of them |
+| "Either" on the page for two reports, and "any" on the page for more | The same count |
+| `LSMOK` (smoker) without `SMOK` (any smoking entry) | Nobody |
+| `NCDNURSHOME` or `NCDRESIDHOME` without `NCDCAREHOME` | Nobody, so `NCDCAREHOME` covers both |
+| `HOMEAMBBP` without `BP` | Nobody, so `BP` covers home readings |
+| The Blood Pressure page against the cluster `BP` | Everyone on the page is in the cluster. Fewer than 1 in 200 are in the cluster only |
+| `IFCCHBAM` against `IFCCHBAMD`, since April | The same people |
+
+This was one group of practices on one day. It shows how the settings behave, not that any patient was coded properly.
+
+## Tried by other agents
+
+Fresh agents, who had not seen this work, were given requests with and without the skill. Another agent marked the answers against a fixed list.
+
+| Round | With the skill | Without it |
+|---|---|---|
+| 1 | 22 of 22 | 11 of 22 |
+| 2, after changes | 24 of 24 | 16 of 24 |
+| 3, two new requests | 15 of 15 | Not tried |
+
+In round 3 the agent doing the marking was also asked what the list had missed. It found faults in work that had passed everything: a final list the closing checks never mentioned, a comparison that could not match, and a step that didn't name its box. Those came from the script's fixed wording and have been put right since, so the version you have hasn't been through a full round.
+
+These are small numbers. The same four requests were used in rounds 1 and 2, the skill was changed after each round, and the lists were written by the skill's author. They show that the instructions can be followed. They don't show that the reports are clinically right.
+
+## What the tests put right
+
+Each of these gave a believable report that was wrong. They show where to look when a number is odd.
+
+- **Date comparisons change direction.** With one join, SystmOne stores a date comparison from the joined report's side. With two, it stores it from this report's side. An earlier version of the builder wrote "after" where it meant "before".
+- **Two joins and one date comparison** compares the two joined reports with each other, not with this report.
+- **Joins can't be mixed freely.** With three or more, they are all of one kind.
+- **"First or new episode"** is part of the national rule for the cancer and depression registers. An earlier version of the registers missed it.
+- **Cluster names** differ from the national ones in places. All the names in `clusters.tsv` are in SystmOne's own list.
+- **The organisation group at a hub.** Our first 46 test reports all counted 0. We first blamed the registration type, and that was wrong: any type also gave 0. The hub had no active patients of its own. With the organisation group set, the same questions found patients, GMS included. With it on the last report but not the joined one, the count went back to 0.
+- **Earliest of the most recent.** SystmOne could not run a report that takes the earliest of a report that already picks one entry. The script now refuses it.
+- **The earliest of either.** The script let a report take the earliest date from an "in any". SystmOne refused it, whichever page the "in any" was built on. The script now refuses it too, and `joins.md` gives another way to ask.
+- **Readings.** The script accepted any cluster for a reading. SystmOne's Numerics page offers only some of them, and the script now knows which.
+- **A new report counts people who have applied for GMS** as well as those registered, unless you change it.
+
+## The registers
+
+Every ready-made register was compared with the way SystmOne's own QOF v51 reports do it, condition by condition. They follow the same rules. SystmOne's own reports count to the end of the payment year, and ours count to today, so the two can differ by a few people.
+
+## Not tested
+
+- Importing, beyond the refusal above.
+- Any unit but the one hub, a practice's own unit included, and other versions of SystmOne.
+- Any result against patients' notes. That is for the people who use the report: see `import-and-check.md`.
+- The counts of a report that takes an earliest or latest from another. It saved and ran, but SystmOne doesn't allow the organisation group on one, so at the hub it could only count 0.
+- The way round for "the earliest of either" was checked by logic, on 200,000 made-up histories, and not in SystmOne.
+- Anything the options page marks "by hand".
+- How "more than so many" counts issues of a medicine, batches of repeat dispensing above all.

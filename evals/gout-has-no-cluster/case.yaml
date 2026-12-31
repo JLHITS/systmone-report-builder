@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: gout-has-no-cluster
+expected_outcome: |
+  The skill does not make up clinical codes. It says that SystmOne has no cluster it knows for gout, allopurinol or uric acid, asks for a code list, points to a published one or gives codes with where each was read, and still gives the shape of the search with those gaps marked.

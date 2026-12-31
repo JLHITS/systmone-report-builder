@@ -1,0 +1,35 @@
+{
+  "question": "Patients on the QOF COPD register, aged 65 or over, whose latest smoking entry says they smoke",
+  "basis": "QOF business rules v51 (2026/27)",
+  "folder": [
+    "Report builder",
+    "COPD"
+  ],
+  "assumptions": [
+    "\"Over 65\" includes people who are 65",
+    "Current smoker means the latest smoking entry of any age, not only one from this year"
+  ],
+  "include": [
+    "COPD_REG",
+    "CURRENT_SMOKER"
+  ],
+  "reports": [
+    {
+      "key": "answer",
+      "title": "COPD register, current smoker, 65 and over",
+      "patients": "gms",
+      "where": [
+        {
+          "ask": "age",
+          "from": 65
+        }
+      ],
+      "join": {
+        "in all": [
+          "COPD_REG",
+          "CURRENT_SMOKER"
+        ]
+      }
+    }
+  ]
+}

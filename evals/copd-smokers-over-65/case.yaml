@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: copd-smokers-over-65
+expected_outcome: |
+  Steps for building by hand, and an .rpt, whose final report joins the COPD register, a current-smoker report and an age condition, with a short note saying what was assumed and how to import and check it.

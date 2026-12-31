@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: new-af-no-anticoagulant
+expected_outcome: |
+  New diagnosis is worked out from the earliest AF code, not any AF code. AF that has been resolved is left out. "Not on a blood thinner" uses the anticoagulant medicine clusters with a stated time limit, and aspirin is not counted as one. The reply gives the steps in order and says what was assumed.

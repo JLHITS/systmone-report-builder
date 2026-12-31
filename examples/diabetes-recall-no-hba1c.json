@@ -1,0 +1,56 @@
+{
+  "question": "Patients on the QOF diabetes register with no HbA1c result since 1 April 2026, leaving out anyone on the palliative care register",
+  "basis": "QOF business rules v51 (2026/27) for both registers",
+  "assumptions": [
+    "Only an entry with a result counts as tested",
+    "1 April 2026 itself counts as since April",
+    "Diabetes means the QOF register, so people under 17 are not on the list"
+  ],
+  "folder": [
+    "Report builder",
+    "Diabetes"
+  ],
+  "include": [
+    "DM_REG",
+    "PALCARE_REG"
+  ],
+  "reports": [
+    {
+      "key": "final",
+      "title": "Diabetes, no HbA1c since 1 April 2026, not palliative",
+      "patients": "gms",
+      "join": {
+        "in all": "DM_REG",
+        "not in": "out"
+      }
+    },
+    {
+      "key": "out",
+      "title": "Leave out: HbA1c since 1 April 2026, or palliative",
+      "patients": "gms",
+      "join": {
+        "in any": [
+          "tested",
+          "PALCARE_REG"
+        ]
+      }
+    },
+    {
+      "key": "tested",
+      "title": "HbA1c result since 1 April 2026",
+      "patients": "gms",
+      "where": [
+        {
+          "ask": "reading",
+          "cluster": "IFCCHBAM",
+          "which": "any",
+          "is": "any"
+        },
+        {
+          "ask": "date",
+          "after": "2026-03-31"
+        }
+      ]
+    }
+  ]
+}

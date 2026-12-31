@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: asthma-children-many-inhalers
+expected_outcome: |
+  The asthma part is the QOF register or a stated alternative. The inhaler part counts more than 6 issues of short acting reliever inhalers in a moving 12 months, all in one report. Age 5 to 11 is age now, both ends counted. The reply says that it counts issues, not inhalers.

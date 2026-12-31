@@ -1,0 +1,16 @@
+{
+  "question": "Patients on two or more of the QOF registers for coronary heart disease, COPD, diabetes and heart failure, leaving out anyone on the palliative care register",
+  "basis": "QOF business rules v51 (2026/27) for each register",
+  "assumptions": [
+    "\"Two or more\" counts registers, so a person with two kinds of heart failure counts once for heart failure",
+    "Palliative care means on the QOF palliative care register"
+  ],
+  "folder": ["Report builder", "Long-term conditions"],
+  "include": ["CHD_REG", "COPD_REG", "DM_REG", "HF1_REG", "PALCARE_REG"],
+  "reports": [
+    {"key": "several", "title": "On two or more of CHD, COPD, diabetes and heart failure", "patients": "gms",
+     "join": {"in at least": ["CHD_REG", "COPD_REG", "DM_REG", "HF1_REG"], "number": 2}},
+    {"key": "final", "title": "Two or more long-term conditions, not palliative", "patients": "gms",
+     "join": {"in all": "several", "not in": "PALCARE_REG"}}
+  ]
+}

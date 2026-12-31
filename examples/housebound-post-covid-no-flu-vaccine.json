@@ -1,0 +1,74 @@
+{
+  "question": "Housebound patients with long COVID who have had no flu vaccine since 1 September 2026",
+  "assumptions": [
+    "Long COVID is SystmOne's NCDPOSTCOVID cluster. It also finds people who were only referred, and people who have since recovered, so somebody has to look down the list",
+    "This season means since 1 September 2026, and that day counts",
+    "People who said no to the vaccine stay on the list"
+  ],
+  "folder": [
+    "Report builder",
+    "Flu"
+  ],
+  "reports": [
+    {
+      "key": "final",
+      "title": "Housebound, long COVID, no flu vaccine since 1 September 2026",
+      "patients": "gms",
+      "join": {
+        "in all": "both",
+        "not in": "vaccine"
+      }
+    },
+    {
+      "key": "both",
+      "title": "Housebound with long COVID",
+      "patients": "gms",
+      "join": {
+        "in all": [
+          "housebound",
+          "covid"
+        ]
+      }
+    },
+    {
+      "key": "housebound",
+      "title": "Housebound",
+      "patients": "gms",
+      "where": [
+        {
+          "ask": "to agree",
+          "what": "how your practice records housebound patients, and how it records that someone no longer is (SystmOne has no cluster for either)",
+          "page": "Clinical > Coded Entries"
+        }
+      ]
+    },
+    {
+      "key": "covid",
+      "title": "Long COVID recorded",
+      "patients": "gms",
+      "where": [
+        {
+          "ask": "cluster",
+          "name": "NCDPOSTCOVID",
+          "which": "any"
+        }
+      ]
+    },
+    {
+      "key": "vaccine",
+      "title": "Flu vaccine since 1 September 2026",
+      "patients": "gms",
+      "where": [
+        {
+          "ask": "cluster",
+          "name": "SFFIRSTVAC",
+          "which": "any"
+        },
+        {
+          "ask": "date",
+          "after": "2026-08-31"
+        }
+      ]
+    }
+  ]
+}
