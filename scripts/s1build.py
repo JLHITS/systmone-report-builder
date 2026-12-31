@@ -10,6 +10,14 @@
     python s1build.py --by-hand plan.json steps.txt      the same, saved to a file ready to send
     python s1build.py --registers              list the ready-made registers
 
+Making a file, with plan.json out.rpt or --bundle, also takes one of these:
+
+    --source-address ADDRESS   the address SystmOne's own exports carry where the file will be imported
+    --offline                  use a placeholder address, whatever is set elsewhere. Expect SystmOne to refuse the file
+
+Without either, the address comes from the SYSTMONE_SOURCE_ADDRESS environment variable, then from systmone.local.json beside
+SKILL.md. If neither is there, the file is made offline and the output says so. See references/import-and-check.md.
+
 The plan format is described in references/plan-format.md. Whoever writes the plan, person or model, never writes bytes or
 SystmOne's numbers: this file does that, from settings whose meaning was matched to SystmOne's own Report Information window.
 Anything else is refused, because a report that is quietly wrong is worse than no report.
@@ -17,13 +25,16 @@ Anything else is refused, because a report that is quietly wrong is worse than n
 from __future__ import annotations
 
 import hashlib
+import ipaddress
 import json
 import math
+import os
 import re
 import sys
 from calendar import monthrange
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rptfile  # noqa: E402
@@ -32,6 +43,9 @@ from s1check import compare_reports, structure_issues  # noqa: E402
 
 LIBRARY = Path(__file__).resolve().parent.parent / "references" / "registers.json"
 CLUSTERS = Path(__file__).resolve().parent.parent / "references" / "clusters.tsv"
+LOCAL_SETTINGS = Path(__file__).resolve().parent.parent / "systmone.local.json"      # one operator's own setting. Git ignores it
+SOURCE_VARIABLE = "SYSTMONE_SOURCE_ADDRESS"
+VERSION = "1.4"
 
 
 class PlanError(ValueError):
@@ -79,7 +93,57 @@ WHICH_CLUSTER = {"any": 1106, "latest": 1107, "earliest": 1108}
 WHICH_CODE = {"any": 1102, "latest": 1103, "earliest": 1104}
 MEASURE = {"height": 1, "weight": 2, "bmi": 3}
 EPOCH = date(1970, 1, 1)
-SOURCE = "127.0.0.1"          # a real export names the machine it came from here; this says "nowhere in particular"
+OFFLINE_SOURCE = "127.0.0.1"  # a real export names the machine it came from here; this says "nowhere in particular"
+# The first number of every report. All the native exports we have seen hold this one, whatever their source address, and
+# SystmOne called a file with -1 here invalid, corrupt or from a previous version. TPP hasn't said what it means: it is an
+# observed compatibility marker, and a later SystmOne could want another.
+REPORT_FORMAT_MARKER = 0xBE148515
+
+
+class Source(NamedTuple):
+    """The address written at the top of a file, and which setting it came from. The address itself is never printed."""
+    address: str
+    given_by: str              # empty when offline
+
+
+OFFLINE = Source(OFFLINE_SOURCE, "")
+EXAMPLES = [ipaddress.ip_network(n) for n in ("192.0.2.0/24", "198.51.100.0/24", "203.0.113.0/24")]       # kept for documentation, RFC 5737
+
+
+def _address(value, given_by: str) -> str:
+    try:
+        if not isinstance(value, str):
+            raise ValueError
+        address = ipaddress.IPv4Address(value.strip())
+    except ValueError:
+        raise PlanError(f"The source address from {given_by} must be one IPv4 address: four numbers with dots between them") from None
+    if address.is_loopback or address.is_unspecified or address.is_multicast or address.is_reserved:
+        raise PlanError(f"The source address from {given_by} can't belong to a SystmOne server. To make a file without one, use --offline")
+    if any(address in network for network in EXAMPLES):
+        print(f"Warning: the source address from {given_by} is one kept for examples, so no SystmOne has it. Expect a refusal.", file=sys.stderr)
+    return str(address)
+
+
+def choose_source(given=None, offline: bool = False) -> Source:
+    """The command line, then the environment variable, then the local file. A setting that is wrong stops the run: falling
+    back to offline would make a file that looks ready to import and isn't."""
+    if offline:
+        if given is not None:
+            raise PlanError("Use --source-address or --offline, not both")
+        return OFFLINE
+    if given is not None:
+        return Source(_address(given, "--source-address"), "--source-address")
+    if os.environ.get(SOURCE_VARIABLE, "").strip():
+        return Source(_address(os.environ[SOURCE_VARIABLE], SOURCE_VARIABLE), SOURCE_VARIABLE)
+    if LOCAL_SETTINGS.exists():
+        try:
+            settings = _json(LOCAL_SETTINGS)
+        except (OSError, ValueError) as exc:
+            raise PlanError(f"Cannot read {LOCAL_SETTINGS.name}: {exc}") from None
+        if not isinstance(settings, dict) or set(settings) != {"source_address"}:
+            raise PlanError(f"{LOCAL_SETTINGS.name} must hold \"source_address\" and nothing else")
+        return Source(_address(settings["source_address"], LOCAL_SETTINGS.name), LOCAL_SETTINGS.name)
+    return OFFLINE
 
 
 def ask(kind: int, operator: int, parameters: str) -> Criterion:
@@ -492,7 +556,8 @@ def expand(plan: dict) -> list[dict]:
     return out + [dict(r) if isinstance(r, dict) else r for r in plan["reports"]]      # copies, so that the plan itself is never changed
 
 
-def build(plan: dict) -> RptFile:
+def build(plan: dict, source_address: str = OFFLINE_SOURCE) -> RptFile:
+    """The plan as an RptFile. Only the file heading depends on the source address."""
     if not isinstance(plan, dict):
         raise PlanError("The plan must be one JSON object")
     for name in ("question", "folder"):
@@ -550,7 +615,7 @@ def build(plan: dict) -> RptFile:
         if extra:
             raise PlanError(f"'{spec['title']}' has parts nobody reads: {', '.join(sorted(extra))}")
         number = ids[spec["key"]]
-        report = Report(unknown_a=NONE, report_id=number, title=spec["title"], category=folder, unknown_b=NONE, organisation_group_id=NONE,
+        report = Report(unknown_a=REPORT_FORMAT_MARKER, report_id=number, title=spec["title"], category=folder, unknown_b=NONE, organisation_group_id=NONE,
                         end_date=rptfile.END_OF_TIME, unknown_c=NONE, version_id=number + 500, saved_at=now, saved_by_id=NONE, unknown_flag=False)
         if not isinstance(spec.get("where", []), list):
             raise PlanError("where must be a list of conditions")
@@ -603,7 +668,7 @@ def build(plan: dict) -> RptFile:
         raise PlanError(f"These reports are not joined to anything: {loose}. Join them, or set \"main\" to the list of keys people should run")
     if main and (len(set(main)) != len(main) or {ids[k] for k in main} != tops):
         raise PlanError("main must list exactly the final reports, once each")
-    return RptFile(SOURCE, ordered)
+    return RptFile(source_address, ordered)
 
 
 def _no_circles(reports: list[Report]) -> None:
@@ -989,7 +1054,17 @@ def check(plan: RptFile, built: RptFile, subset=False) -> tuple[str, bool]:
     return result.text, result.matches
 
 
-def _description(plan, file):
+def _import_note(source) -> str:
+    """What to expect when somebody imports this file."""
+    made = f"Import: generated by systmone-report-builder {VERSION}, not exported by SystmOne. "
+    if not source.given_by:
+        return made + ("OFFLINE file: it has a placeholder source address, so expect SystmOne to refuse it. Build the reports from the steps, "
+                       "or have the file made again with your environment's address set.")
+    return made + ("It has the source address given for your environment. A file corrected in this way was imported on 31 December 2026 in one NHS "
+                   "SystmOne environment. Others are untested, so yours may refuse it: keep the steps.")
+
+
+def _description(plan, file, source=None):
     used = {j.joined_report_id for r in file.reports for j in r.joins}
     outputs = [r.title for r in file.reports if r.report_id not in used]
     scope = plan.get("unit", "practice (assumed)")
@@ -998,8 +1073,10 @@ def _description(plan, file):
     lines.extend(f"{key.title()}: {plan[key]}" for key in ("purpose", "basis") if key in plan)
     lines += ["Source: " + s for s in plan.get("sources", [])]
     lines += ["Assumed: " + a for a in plan.get("assumptions", [])]
-    lines.append("Not run. SystmOne has refused every file made this way that was tried, so expect to build these from the steps. "
-                 "Check the data cut-off in Clinical Reporting.")
+    if source:
+        lines.append(_import_note(source))
+        lines.append("If SystmOne accepts the file, that doesn't show it finds the right patients. Do the checks at the end of the steps first.")
+    lines.append("Not run. Check the data cut-off in Clinical Reporting.")
     if "COPD_REG" in plan.get("include", []):
         lines.append("The COPD register uses explicit resolution exclusions. Verify same-day cases locally.")
     if "CURRENT_SMOKER" in plan.get("include", []):
@@ -1016,7 +1093,7 @@ def _verified_bytes(file):
     return raw
 
 
-def _bundle(target, plan, file, raw, description, outputs):
+def _bundle(target, plan, file, raw, source, description, outputs):
     """Stage the whole set first. Never leave yesterday's report beside a new, incomplete plan."""
     import tempfile
 
@@ -1034,11 +1111,21 @@ def _bundle(target, plan, file, raw, description, outputs):
             (folder / "report.rpt").write_bytes(raw)
         digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
         manifest = {
+            "made_by": {"tool": "systmone-report-builder", "version": VERSION},
+            "native_export": False,
+            "report_file": {
+                "origin": "generated from plan.json, not exported by SystmOne",
+                "mode": "configured" if source.given_by else "offline",
+                "source_address": f"set in {source.given_by}" if source.given_by else "placeholder",
+                "format_marker": f"0x{REPORT_FORMAT_MARKER:08X}, seen in native exports. Its meaning isn't confirmed by TPP",
+            } if raw else None,
             "unit": plan.get("unit", "practice (assumed)"), "final_reports": outputs,
             "reports": len(file.reports), "joins": sum(len(r.joins) for r in file.reports),
             "criteria": sum(len(r.criteria) for r in file.reports),
             "definition_check": "matched" if raw else "manual steps only",
-            "import": "expect a refusal, see references/import-and-check.md" if raw else "no file", "run": False, "gaps": gaps(file),
+            "import": "no file" if not raw else ("not tried, may be refused" if source.given_by else "not tried, expect a refusal") +
+                      ", see references/import-and-check.md",
+            "run": False, "clinical_review": "not done", "gaps": gaps(file),
             "sources": plan.get("sources", []),
             "catalogue_sha256": {p.name: digest(p) for p in (CLUSTERS, LIBRARY)},
             "sha256": {p.name: digest(p) for p in sorted(folder.iterdir())}
@@ -1046,10 +1133,34 @@ def _bundle(target, plan, file, raw, description, outputs):
         (folder / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         folder.rename(target)
     print(f"Written: {target} ({len(file.reports)} definitions). " +
-          ("SystmOne will probably refuse the .rpt, so send steps.txt with it. Not run." if raw else "Manual steps only. No .rpt was made."))
+          ("Manual steps only. No .rpt was made." if not raw else
+           f"The .rpt has the source address set in {source.given_by}. SystmOne may still refuse it, so send steps.txt with it. Not run." if source.given_by else
+           "OFFLINE: no source address was used, so expect SystmOne to refuse the .rpt. Send steps.txt with it. Not run."))
+
+
+def _source_options(args):
+    """Take --source-address and --offline out of the command line. Returns the rest, the address and whether offline was asked for."""
+    rest, given, offline, args = [], None, False, list(args)
+    while args:
+        word = args.pop(0)
+        if word == "--offline":
+            offline = True
+        elif word == "--source-address" or word.startswith("--source-address="):
+            if given is not None:
+                raise PlanError("Give --source-address once")
+            if word == "--source-address" and not args:
+                raise PlanError("--source-address needs an address after it")
+            given = args.pop(0) if word == "--source-address" else word.partition("=")[2]
+        else:
+            rest.append(word)
+    return rest, given, offline
 
 
 def _main(args):
+    args, given, offline = _source_options(args)
+    makes_a_file = len(args) == 3 and args[0] == "--bundle" or len(args) == 2 and not args[0].startswith("-")
+    if (given is not None or offline) and not makes_a_file:
+        raise PlanError("--source-address and --offline only go with making a file: plan.json out.rpt, or --bundle plan.json new-folder")
     if args in (["-h"], ["--help"]):
         print(__doc__)
         return 0
@@ -1079,9 +1190,10 @@ def _main(args):
         print("Requested definitions match. This says nothing about importing, or about the patients found.")
         return 0
     if len(args) == 3 and args[0] == "--bundle":
-        plan = _json(args[1])
-        file = build(plan)
-        _bundle(args[2], plan, file, b"" if gaps(file) else _verified_bytes(file), *_description(plan, file))
+        plan, source = _json(args[1]), choose_source(given, offline)
+        file = build(plan, source.address)
+        raw = b"" if gaps(file) else _verified_bytes(file)
+        _bundle(args[2], plan, file, raw, source, *_description(plan, file, source if raw else None))
         return 0
     steps = len(args) in (2, 3) and args[0] == "--by-hand"
     if steps:
@@ -1090,12 +1202,13 @@ def _main(args):
         print(__doc__)
         return 2
     plan = _json(args[0])
-    file = build(plan)
+    source = choose_source(given, offline) if makes_a_file and not steps else None
+    file = build(plan, source.address if source else OFFLINE_SOURCE)
     missing = gaps(file)
     if missing and len(args) == 2 and not steps:
         raise PlanError("An .rpt can't hold these, so use --by-hand: " + "; ".join(missing))
     raw = b"" if missing else _verified_bytes(file)
-    description, _ = _description(plan, file)
+    description, _ = _description(plan, file, source)
     said = description + "\n\n" + (by_hand(file) if steps else read_back(file))
     if len(args) == 2:
         target = Path(args[1])

@@ -19,6 +19,7 @@ That is why this skill works the way it does:
 3. Give the read-back, or the build-by-hand steps, which say the same things in the same order.
 4. Give the checks from `import-and-check.md`.
 5. Say what you couldn't check. You can't run the report, so never give a number of patients or say the report is "correct".
+6. Don't let an import stand in for a check. A file SystmOne accepts can still ask the wrong question. Acceptance, a match with the plan and the right patients are three separate things: see `import-and-check.md`.
 
 ## Don't build it, or stop and ask, when
 
@@ -38,7 +39,7 @@ That is why this skill works the way it does:
 ## Privacy
 
 - An .rpt file holds definitions only: no patients and no counts.
-- An **exported** .rpt does identify the organisation it came from, and the staff member who changed each report. Don't post real exports in public, on a forum or in an issue here. Generated metadata uses placeholders. Free text and titles are user-supplied, so keep them anonymous.
+- An **exported** .rpt does identify the organisation it came from, and the staff member who changed each report. Don't post real exports in public, on a forum or in an issue here. In a generated file the staff, owner and organisation numbers are empty. The source address is a placeholder in an offline file and real in a configured one, so don't publish a configured one either. Free text and titles are user-supplied, so keep them anonymous.
 - Don't paste lists of patients into a model. Building a report never needs them.
 
 ## Sources

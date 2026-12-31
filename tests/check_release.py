@@ -32,22 +32,35 @@ def verify(archive):
             raise ValueError("No examples in the ZIP")
         cmd = [sys.executable, "-B", "-X", "utf8", str(folder / "scripts" / "s1build.py")]
         complete = manual = 0
-        for example in examples:
-            dst = Path(d) / example.stem
-            subprocess.run(cmd + ["--bundle", example, dst], check=True, cwd=d, stdout=subprocess.DEVNULL)
+        # Every example, made offline and then with a made-up address from a range kept for documentation (RFC 5737)
+        modes = (("offline", ["--offline"], b"127.0.0.1"), ("configured", ["--source-address", "192.0.2.10"], b"192.0.2.10"))
+        for example, (mode, options, address) in ((e, m) for e in examples for m in modes):
+            dst = Path(d) / f"{example.stem}-{mode}"
+            made = subprocess.run(cmd + ["--bundle", example, dst] + options, cwd=d, capture_output=True, text=True, encoding="utf-8")
+            if made.returncode:                                      # shown only now: the example address gives a warning each time
+                raise ValueError(f"{example.name}, {mode}: {made.stderr}")
             manifest = json.loads((dst / "manifest.json").read_text(encoding="utf-8"))
+            if manifest["native_export"] is not False:
+                raise ValueError("A generated handover is not marked as generated")
             rpt = dst / "report.rpt"
             if manifest["gaps"]:
                 if rpt.exists():
                     raise ValueError("A partial file was produced")
+                if manifest["report_file"] is not None:
+                    raise ValueError("The manifest describes a file that was not made")
                 manual += 1
             else:
+                raw = rpt.read_bytes()
+                if manifest["report_file"]["mode"] != mode or address not in raw[:40]:
+                    raise ValueError("Wrong source address or mode in the " + mode + " file")
+                if raw.count(bytes.fromhex("00000000BE148515")) != manifest["reports"]:
+                    raise ValueError("A report is missing the format marker")
                 for args in (["--read", rpt], ["--check", dst / "plan.json", rpt]):
                     subprocess.run(cmd + args, check=True, cwd=d, stdout=subprocess.DEVNULL)
                 complete += 1
         if not complete or not manual:
             raise ValueError("Expected both a complete report and a manual example")
-        print(f"Verified {len(names)} files, {complete} complete examples, {manual} manual examples")
+        print(f"Verified {len(names)} files, {complete} complete handovers and {manual} manual ones, offline and with a source address")
 
 
 if __name__ == "__main__":

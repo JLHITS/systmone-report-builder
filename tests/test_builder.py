@@ -94,7 +94,7 @@ class Files(unittest.TestCase):
         file = s1build.build(GOOD)
         self.assertEqual(file.source_address, "127.0.0.1")
         for r in file.reports:
-            self.assertEqual((r.unknown_a, r.organisation_group_id, r.saved_by_id), (-1, -1, -1))
+            self.assertEqual((r.unknown_a, r.organisation_group_id, r.saved_by_id), (s1build.REPORT_FORMAT_MARKER, -1, -1))
 
     def test_command_line(self):
         with tempfile.TemporaryDirectory() as folder, contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
@@ -237,9 +237,13 @@ class Pages(unittest.TestCase):
 
     def test_nothing_that_looks_private(self):
         for path in ROOT.rglob("*"):
+            if path == s1build.LOCAL_SETTINGS:                                      # the operator's own, and git ignores it
+                continue
             if path.is_file() and ".git" not in path.parts and path.suffix in {".md", ".py", ".json", ".tsv", ".yaml", ".yml"}:
                 text = path.read_text(encoding="utf-8")
-                addresses = set(re.findall(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", text)) - {"127.0.0.1", "192.0.2.1"}
+                # Only ranges kept for documentation, and addresses no server can have. A real one must never be published
+                addresses = {a for a in re.findall(r"\b\d{1,3}(?:\.\d{1,3}){3}\b", text) if not a.startswith(("192.0.2.", "198.51.100.", "203.0.113."))}
+                addresses -= {"127.0.0.1", "0.0.0.0", "224.0.0.1", "255.255.255.255"}
                 self.assertFalse(addresses, f"{path.name}: {addresses}")
                 self.assertFalse(re.findall(r"[\w.+-]+@(?!example\.)[\w-]+\.\w+", text), path.name)
                 self.assertNotRegex(text, r"[A-Z]:\\\\?Users\\\\?\w", path.name)
