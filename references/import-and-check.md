@@ -1,19 +1,26 @@
 # Getting the reports into SystmOne, and checking them
 
-## First: SystmOne may refuse the file
+## First: which files SystmOne takes
 
-**In our test, SystmOne refused a file made by this skill.** It said reports can't be imported from a different SystmOne environment.
+| The file | What happened when we imported it |
+|---|---|
+| Written by this skill's script | Refused |
+| Exported by SystmOne, on the same connection | Imported. Six joined reports came in with new numbers of their own, and still matched the plan line for line |
+| Exported by SystmOne somewhere else (two files, both shared publicly for others to import) | Refused |
 
-Every file SystmOne exports carries a mark of where it was made. SystmOne compares it with its own on the way in. A file made from nothing has no such mark, and this skill doesn't put one there: the check belongs to TPP, and getting round it isn't a decision for a script or an agent. If you want to import made files, ask TPP, through whoever runs SystmOne for your organisation.
+The message each time was that reports can't be imported from a different SystmOne environment.
 
-Don't copy the mark from somebody's export to get past the message.
+Every export carries the address of the SystmOne server the person was connected to. On our unit, SystmOne took the files with the address it was connected to and refused the rest. So a real export can be refused too, at a unit that connects another way. We don't know how many addresses are in use, or whether every unit checks like this.
 
-So today there are two uses for what the skill makes:
+The script leaves that address out. Don't copy it from somebody's export to get past the message: the check belongs to TPP, and getting round it isn't a decision for a script or an agent. If you want to import made files, ask TPP, through whoever runs SystmOne for your organisation.
 
 | You want | Use |
 |---|---|
 | The reports in SystmOne now | The build-by-hand steps, below |
-| To check, share or keep the logic | The plan and the read-back |
+| A file that others can import | Build the set once, check it, then select the reports and press **Export**. Try it at one of the places that will use it before you send it round |
+| To check or keep the logic | The plan and the read-back |
+
+An export also carries a number for the member of staff who saved each report. Ask your organisation before you share one.
 
 ## Build them by hand
 
@@ -42,8 +49,10 @@ It goes report by report and shows any line that differs. The export holds no pa
 ## If you have a file SystmOne accepts
 
 1. **Clinical Reporting**, then **Import**, then choose the `.rpt` file. The name must end in `.rpt`.
-2. If it asks about categories, keep the ones in the file, so that the set stays together.
-3. Nothing runs until you run it.
+2. SystmOne says how many reports it read. Press **Ok**.
+3. It then asks for a category. **Keep Existing Categories** leaves the set where the file says. If you choose another, it asks whether to move them there.
+4. Importing adds new copies. It doesn't replace reports with the same name, so importing twice gives you two of each.
+5. Nothing runs until you run it.
 
 You need the right to change clinical reports. If the button is missing or grey, ask your SystmOne administrator.
 

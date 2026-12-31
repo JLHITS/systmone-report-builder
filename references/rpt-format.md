@@ -38,7 +38,7 @@ Numbers are signed, highest byte first. A **long** is 8 bytes and an **int** is 
 
 | Field | Kind | Meaning |
 |---|---|---|
-| source address | text | Looks like the IP address of the machine that made the export. Remove it before sharing a file, and don't put one from a real export into a made file: see `import-and-check.md` |
+| source address | text | The IP address of the SystmOne server the exporter was connected to: ours was the address SystmOne had open at the time. SystmOne compares it on import. It isn't a checksum, and we found none in the file. Don't put one from a real export into a made file: see `import-and-check.md` |
 | number of reports | int | *Certain* |
 
 **Each report**

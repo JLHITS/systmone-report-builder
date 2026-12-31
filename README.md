@@ -6,7 +6,7 @@ An agent skill that turns a plain request into a set of joined SystmOne clinical
 
 becomes six joined reports, with a plain-English account of exactly what each one asks, the steps to build them in SystmOne, and the same reports as an `.rpt` file.
 
-**SystmOne refused to import a file made this way.** It only takes files marked as coming from its own system, and this skill doesn't fake that mark. Until TPP says otherwise, use the build-by-hand steps. See [importing and checking](references/import-and-check.md).
+**SystmOne won't import the file the script writes.** It takes files that SystmOne itself exported, and this skill doesn't fake that. So build the reports once from the steps, let SystmOne export them, and that file does import: we did this with the six reports above, and the imported copy matched the plan line for line. It may not import everywhere, even so. See [importing and checking](references/import-and-check.md).
 
 **Not made, approved or supported by TPP or NHS England.** SystmOne is a trademark of TPP. Check every report before you use it: see [safety and limits](references/safety.md).
 

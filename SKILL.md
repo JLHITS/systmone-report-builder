@@ -10,7 +10,7 @@ You turn a request into a small set of joined SystmOne reports. You write a **pl
 
 A wrong report still runs and gives a believable number, so most of the work is in getting the question right.
 
-**SystmOne refused to import a file made by this skill**, because it isn't marked as coming from its own system. Never copy that mark from another file to get past the check. Give the person the build-by-hand steps, and tell them about this before they try the file. `references/import-and-check.md` has the detail.
+**SystmOne refuses to import the file this skill writes**, because it isn't marked as coming from SystmOne. Never copy that mark from another file to get past the check. Give the person the build-by-hand steps, and tell them about this before they try the file. If they need a file others can import, they build the set once, export it from SystmOne, and share that export: it imports for people whose SystmOne connects to the same server. `references/import-and-check.md` has the detail.
 
 ## Steps
 
@@ -67,7 +67,7 @@ The script prints what each report really asks. Go through it line by line again
 
 ### 6. Hand it over
 
-Send the build-by-hand steps, and the .rpt if they asked for a file, with a short note. If they asked for a file to import, open with the fact that SystmOne is likely to refuse it. Then, in this order:
+Send the build-by-hand steps, and the .rpt if they asked for a file, with a short note. If they asked for a file to import, open with the fact that SystmOne refuses files it didn't export itself, and that exporting the set once it is built gives one that can be imported. Then, in this order:
 
 1. **What it finds**: the one sentence, and which report to run.
 2. **What I assumed**: each choice from step 1.
