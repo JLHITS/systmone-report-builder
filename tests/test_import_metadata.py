@@ -220,6 +220,11 @@ class NativeFiles(unittest.TestCase):
 
 
 class Choosing(unittest.TestCase):
+    def setUp(self):                                                 # the example addresses used here each give a warning
+        quiet = contextlib.redirect_stderr(io.StringIO())
+        quiet.__enter__()
+        self.addCleanup(quiet.__exit__, None, None, None)
+
     def test_which_setting_wins(self):
         with settings(OTHER, {"source_address": THIRD}):
             self.assertEqual(b.choose_source(ADDRESS), (ADDRESS, "--source-address"))
@@ -244,6 +249,12 @@ class Choosing(unittest.TestCase):
                 b.choose_source()
         with settings(), self.assertRaises(b.PlanError):
             b.choose_source(ADDRESS, offline=True)
+
+    def test_an_example_address_is_pointed_out(self):
+        for address, warned in ((ADDRESS, True), (OTHER, True), (THIRD, True), (".".join(["10"] * 4), False)):
+            with self.subTest(address), settings(), contextlib.redirect_stderr(io.StringIO()) as said:
+                self.assertEqual(b.choose_source(address).address, address)
+                self.assertEqual("kept for examples" in said.getvalue(), warned)
 
     def test_the_local_file_is_kept_out_of_git(self):
         self.assertIn("systmone.local.json", (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines())
@@ -279,6 +290,7 @@ class CommandLine(unittest.TestCase):
                 self.assertEqual((made["mode"], "OFFLINE" in said), ("offline", True) if offline else ("configured", False))
                 self.assertIn("not exported by SystmOne", made["origin"])
                 self.assertIs(manifest["native_export"], False)
+                self.assertIn("doesn't show it finds the right patients", (bundle / "steps.txt").read_text(encoding="utf-8-sig"))
                 self.assertEqual(manifest["made_by"], {"tool": "systmone-report-builder", "version": b.VERSION})
                 self.assertIn("0xBE148515", made["format_marker"])
                 self.assertIn("expect a refusal" if offline else "may be refused", manifest["import"])
@@ -324,6 +336,7 @@ class CommandLine(unittest.TestCase):
             self.run_it(self.plan, self.folder / "hub.rpt", code=1)
         self.assertIn("No .rpt was made", said)
         self.assertEqual(sorted(p.name for p in (self.folder / "hub").iterdir()), ["criteria.txt", "manifest.json", "plan.json", "steps.txt"])
+        self.assertNotIn("accepts the file", (self.folder / "hub" / "steps.txt").read_text(encoding="utf-8-sig"))
         manifest = b._json(self.folder / "hub" / "manifest.json")
         self.assertEqual((manifest["report_file"], manifest["import"]), (None, "no file"))
 

@@ -131,7 +131,7 @@ Counts come from the copy of the data made overnight, so something recorded toda
 
 | You see | Look at |
 |---|---|
-| Every count is 0 | Where it was run. A hub or PCN unit may have no active patients of its own: make the plan again with `"unit": "hub"`, which adds **Registration > Organisation Group** to every report |
+| Every count is 0 | Where it was run. A hub or PCN unit may have no active patients of its own: make the plan again with `"unit": "hub"`, which adds **Registration > Organisation Group** to every report. That gives steps and no `.rpt`, because the group's number is different at each unit |
 | An exclusion takes nobody off | Run that part by itself. If it finds nobody, its cluster is wrong or, at a hub, it has no organisation group |
 | One part is 0 and the others aren't | That part's cluster, date or number box. Open it and check that each box holds what you typed |
 | "There was an error running report ... criteria being too vast" | A join that takes the earliest or latest of a report that already picks one entry. Use "any" in the joined report |

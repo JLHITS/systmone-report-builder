@@ -36,7 +36,9 @@ def verify(archive):
         modes = (("offline", ["--offline"], b"127.0.0.1"), ("configured", ["--source-address", "192.0.2.10"], b"192.0.2.10"))
         for example, (mode, options, address) in ((e, m) for e in examples for m in modes):
             dst = Path(d) / f"{example.stem}-{mode}"
-            subprocess.run(cmd + ["--bundle", example, dst] + options, check=True, cwd=d, stdout=subprocess.DEVNULL)
+            made = subprocess.run(cmd + ["--bundle", example, dst] + options, cwd=d, capture_output=True, text=True, encoding="utf-8")
+            if made.returncode:                                      # shown only now: the example address gives a warning each time
+                raise ValueError(f"{example.name}, {mode}: {made.stderr}")
             manifest = json.loads((dst / "manifest.json").read_text(encoding="utf-8"))
             if manifest["native_export"] is not False:
                 raise ValueError("A generated handover is not marked as generated")

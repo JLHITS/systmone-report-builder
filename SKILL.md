@@ -10,8 +10,9 @@ You turn a request into an **.rpt file** holding a small set of joined SystmOne 
 
 A wrong report still runs and gives a believable number, so most of the work is in getting the question right.
 
-**Tell the person about importing before they try the file.** Say which kind of file it is, at the start of your note, and always send `steps.txt` with it:
+**Tell the person about importing before they try the file.** At the start of your note, say which kind of file it is, or that there isn't one, and always send `steps.txt`:
 
+- **No file**, at a hub or PCN unit, or when the plan has a gap or a page to fill in by hand. They get `steps.txt` only, whatever address is set. Say so first if they asked for a file.
 - **Offline**, when no source address is set. The script says `OFFLINE`. Expect SystmOne to refuse it.
 - **Configured**, when the person has set the address for their own environment. A file corrected this way was imported on 31 December 2026 in one NHS SystmOne environment. Nobody has tried others, SystmOne over the internet, or other versions, so it may still be refused. Never promise that it will import.
 
@@ -88,7 +89,7 @@ Use synthetic histories with expected outcomes. Include an in-case, an out-case 
 
 ### 6. Hand it over
 
-Lead with the final report names, who they find and the relevant exclusions. Give the .rpt when supported and package the plan, criteria, manual steps and manifest alongside it. If renaming the file for delivery, keep its bytes identical to the manifest entry. Include the assumptions, QOF version and any local case-finding definitions. State import status, whether the report was run and the data cut-off if known. Never infer a patient count, and never say a file was imported unless somebody did it and told you.
+After the line on importing, give the final report names, who they find and the relevant exclusions. Give the .rpt when supported and package the plan, criteria, manual steps and manifest alongside it. If renaming the file for delivery, keep its bytes identical to the manifest entry. Include the assumptions, QOF version and any local case-finding definitions. State import status, whether the report was run and the data cut-off if known. Never infer a patient count, and never say a file was imported unless somebody did it and told you.
 
 Explain **Reporting → Clinical Reporting → Import**, and whether to expect a refusal: probably for an offline file, possibly for a configured one. `steps.txt` is the fallback: the same reports, typed in. Either way, have them export what is now in SystmOne and compare it with `--check`, then give the relevant checks from `references/import-and-check.md`. A file that SystmOne accepted hasn't been shown to find the right patients. Ask for local clinical review before coding, recall, treatment or exclusions. Case finding identifies records for review and cannot establish a diagnosis.
 

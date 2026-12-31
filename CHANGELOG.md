@@ -11,7 +11,7 @@ This doesn't show that every SystmOne will take one. SystmOne over the internet,
 - Every report starts with the marker seen in native exports (`0xBE148515`) in place of -1. TPP hasn't confirmed what it means.
 - The source address can be set for your own environment: `--source-address`, the `SYSTMONE_SOURCE_ADDRESS` variable, or `systmone.local.json`, which git ignores. A single file and a handover use the same setting. No real address is in this repository.
 - With no address the file is made offline, as before, and the output now says `OFFLINE`. `--offline` asks for that on purpose.
-- A wrong address stops the run. It never makes an offline file without saying so.
+- A wrong address stops the run, and an example address gives a warning. The script never makes an offline file without saying so.
 - `manifest.json` says which version made the file, that it isn't a native export, whether it is configured or offline, and that clinical review hasn't been done. It never holds the address.
 - The guide has steps for setting the address, testing an import and reading the two refusal messages.
 
