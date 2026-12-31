@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The build steps say to set registration type and that applied for GMS starts ticked, or give the same result another way
+Every report counts only patients registered for GMS, and any steps given say that applied for GMS starts ticked

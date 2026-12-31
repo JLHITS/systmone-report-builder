@@ -6,12 +6,12 @@ Done in December 2026 on one live SystmOne unit in England: a hub shared by seve
 
 | Tested | Result |
 |---|---|
-| A file the script wrote | **Refused.** SystmOne said reports can't be imported from a different SystmOne environment. See `import-and-check.md` |
+| A file this skill wrote | **Refused.** SystmOne said reports can't be imported from a different SystmOne environment. See `import-and-check.md` |
 | One report exported by SystmOne on the same unit | Imported, as a second copy |
-| The COPD example, six joined reports: built in SystmOne from the plan by a program filling in its Create Report window, exported, imported to another category, and exported again | Imported. All six matched the plan both times, and the joins in the copy pointed at the copies |
+| The COPD example's six reports, made in SystmOne's Create Report window to the same plan, exported, imported to another category, and exported again | Imported. All six matched the plan both times, and the joins in the copy pointed at the copies |
 | Two files exported by SystmOne elsewhere | **Refused**, with the same message. The server address in each was not the one we were connected to |
 
-So the file the script writes has never been imported. The checks below compare it with files SystmOne exported.
+So a file this skill wrote has never been imported. The checks below compare what it writes with files SystmOne exported. For the COPD example, all six reports in the skill's file ask the same as the six SystmOne exported.
 
 ## The file
 
@@ -29,7 +29,7 @@ Each setting was matched to the words SystmOne shows for it in Report Informatio
 |---|---|
 | Lines the read-back can't explain, in about 900 reports written by NHS staff | 5 of 3,380 |
 
-## Built by hand, then compared
+## Made in SystmOne, then compared
 
 Small test reports were built in SystmOne's own Create Report window, exported by SystmOne, and compared with what the script writes for the same question.
 

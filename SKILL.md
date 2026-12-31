@@ -1,16 +1,27 @@
 ---
 name: systmone-report-builder
-description: Builds TPP SystmOne clinical reports from a plain request, as steps to build them in SystmOne and as an .rpt file. Use it whenever someone wants to find, count or list patients in SystmOne, for example "all patients on the COPD register who smoke and are over 65", and for anything about SystmOne clinical reporting - searches, joined reports, QOF registers and indicators, work lists, recall lists, code clusters, report logic, or a .rpt file someone has sent. Also use it to explain what an existing .rpt asks for, or to check or fix a report that gives an odd number, even if the person only says "search" or "report" and SystmOne is the system they use. Not for EMIS or Vision searches.
+description: Generates TPP SystmOne clinical report files (.rpt) from a plain request. One prompt gives one file holding a set of joined reports. Use it whenever someone wants to find, count or list patients in SystmOne, for example "all patients on the COPD register who smoke and are over 65", and for anything about SystmOne clinical reporting - searches, joined reports, QOF registers and indicators, work lists, recall lists, code clusters, report logic, or a .rpt file someone has sent. Also use it to explain what an existing .rpt asks for, or to check or fix a report that gives an odd number, even if the person only says "search" or "report" and SystmOne is the system they use. Not for EMIS or Vision searches.
 license: MIT
 ---
 
 # SystmOne report builder
 
-You turn a request into a small set of joined SystmOne reports. You write a **plan** in plain words. A script checks it, reads it back in English, and gives the steps for building it in SystmOne and an .rpt file. You never write the file's bytes or SystmOne's internal numbers yourself, and you never supply clinical codes from memory: both go wrong in ways nobody notices.
+You turn a request into an **.rpt file** holding a small set of joined SystmOne reports. You write a **plan** in plain words. A script checks it, writes the file, and reads it back in English. It all happens here: the skill never opens, controls or connects to SystmOne. You never write the file's bytes or SystmOne's internal numbers yourself, and you never supply clinical codes from memory: both go wrong in ways nobody notices.
 
 A wrong report still runs and gives a believable number, so most of the work is in getting the question right.
 
-**SystmOne refuses to import the file this skill writes**, because it isn't marked as coming from SystmOne. Never copy that mark from another file to get past the check. Give the person the build-by-hand steps, and tell them about this before they try the file. If they need a file others can import, they build the set once, export it from SystmOne, and share that export: it imports for people whose SystmOne connects to the same server. `references/import-and-check.md` has the detail.
+**Tell the person about importing before they try the file.** SystmOne checks which of its servers a report file came from. A file from this skill came from none of them, so the script leaves that field empty, and at the one unit where we tried it SystmOne refused the file. Don't fill the field in from somebody's export to get past the check. `references/import-and-check.md` has the detail, and what they can do instead.
+
+## Before you start
+
+You need this whole folder where you can run Python, not just this page: the script reads `references/clusters.tsv` and `references/registers.json`.
+
+- **You were given a link.** Clone the repository, or download it as a ZIP and unpack it. If you can't reach the internet from where you run code, ask the person to download `systmone-report-builder.zip` from the repository's Releases page and attach it to the chat.
+- **You were given a ZIP or a folder.** Unpack it and work from there.
+- **You can't run Python at all.** Then you can't make the file. Never write an .rpt yourself, and never say you have made one. Do steps 1 to 3, give the person the plan as a `.json` file, and tell them that this command turns it into the .rpt on any computer with Python and this folder: `python scripts/s1build.py plan.json "name.rpt"`.
+- **You can't open web pages.** The steps still work. If a step needs a page you can't see, say what you couldn't check.
+
+Save the .rpt where the person can download it, and give them the file, not a description of it.
 
 ## Steps
 
@@ -53,11 +64,10 @@ Read `references/joins.md` first if you compare dates between two entries, take 
 
 ```
 python scripts/s1build.py plan.json "COPD smokers 65 and over.rpt"
-python scripts/s1build.py --by-hand plan.json "How to build it in SystmOne.txt"
-python scripts/s1build.py --check plan.json built.rpt
+python scripts/s1build.py --check plan.json "COPD smokers 65 and over.rpt"
 ```
 
-The last one is for later: once someone has built the reports and exported them from SystmOne, it shows any line that differs from the plan.
+The first writes the file and prints what each report asks. The second compares any `.rpt` with the plan, and shows any line that differs.
 
 Python 3.9 or later, with nothing to install. If the script refuses, it says why. Change the plan. Don't edit the script to let something through: each refusal is there because the setting has not been matched to SystmOne's own wording.
 
@@ -67,12 +77,13 @@ The script prints what each report really asks. Go through it line by line again
 
 ### 6. Hand it over
 
-Send the build-by-hand steps, and the .rpt if they asked for a file, with a short note. If they asked for a file to import, open with the fact that SystmOne refuses files it didn't export itself, and that exporting the set once it is built gives one that can be imported. Then, in this order:
+Send the .rpt with a short note, in this order:
 
 1. **What it finds**: the one sentence, and which report to run.
 2. **What I assumed**: each choice from step 1.
-3. **To get it into SystmOne**: build it by hand, with the steps. The `--by-hand` file is ready to send, with the checks at the end: don't retype it.
-4. **Check before you use it**: point to the checks at the end of the steps, and pick out the one that matters most here.
+3. **Importing it**: in SystmOne, **Clinical Reporting**, then **Import**. Say here that SystmOne may refuse it, as it did in our test, with a message about a different SystmOne environment.
+4. **If it is refused**: the same reports can be typed in. `python scripts/s1build.py --by-hand plan.json "Steps.txt"` writes the steps, ready to send. Offer them, or send them too if the person needs the list soon. If the plan has a gap or a hub's organisation group, the script can't write an .rpt and says so: then the steps are what you send.
+5. **Check before you use it**: the checks are in `references/import-and-check.md` and at the end of the steps. Give them in the note, and pick out the one that matters most here.
 
 Say plainly that it hasn't been run. Never give or guess a number of patients. If the list is for a later date, say so: ages, moving dates and new entries all change, so it should be run again just before it is used. Keep the plan file for next time, but there's no need to send it.
 

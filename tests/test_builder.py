@@ -470,7 +470,7 @@ class CheckAgainstPlan(unittest.TestCase):
                     c.parameters = "0~0"
         said, good = s1build.check(plan, built)
         self.assertFalse(good)
-        self.assertIn("SystmOne has:  age now 0 or over", said)
+        self.assertIn("the file says: age now 0 or over", said)
         built.reports.pop()
         self.assertIn("MISSING", s1build.check(plan, built)[0])
 

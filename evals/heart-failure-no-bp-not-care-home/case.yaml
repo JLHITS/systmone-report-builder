@@ -1,4 +1,4 @@
 schema_version: "1.1"
 name: heart-failure-no-bp-not-care-home
 expected_outcome: |
-  Steps for building by hand that find people on the QOF heart failure register, not in a report of blood pressures in the last 12 months, and not in a care home report, with a short note of what was assumed.
+  An .rpt that finds people on the QOF heart failure register, not in a report of blood pressures in the last 12 months, and not in a care home report, with a short note of what was assumed.

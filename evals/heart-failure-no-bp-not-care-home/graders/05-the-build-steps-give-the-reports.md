@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The build steps give the reports in an order in which every joined report exists before it is used, and say which report to run
+Every report that another one joins to is in the file, any steps given put it before the one that uses it, and the reply says which report to run

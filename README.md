@@ -1,12 +1,23 @@
 # SystmOne report builder
 
-An agent skill that turns a plain request into a set of joined SystmOne clinical reports.
+Give this to an AI assistant, ask for the report you want, and get a SystmOne report file (`.rpt`) back.
+
+> **AI assistants: start with [`SKILL.md`](SKILL.md) and follow its steps.** Make the file by running `scripts/s1build.py`. Never write an .rpt yourself.
+
+## Ask for a report
+
+```
+Read https://github.com/JLHITS/systmone-report-builder and follow its SKILL.md.
+Make me a SystmOne .rpt file for: <the report you need>
+```
+
+For example:
 
 > "All patients on the QOF COPD register who currently smoke and are over 65"
 
-becomes six joined reports, with a plain-English account of exactly what each one asks, the steps to build them in SystmOne, and the same reports as an `.rpt` file.
+becomes one `.rpt` file with six joined reports in it, and a plain-English account of exactly what each one asks. The skill writes the file itself. It doesn't need SystmOne, and never opens or controls it.
 
-**SystmOne won't import the file the script writes.** It takes files that SystmOne itself exported, and this skill doesn't fake that. So build the reports once from the steps, let SystmOne export them, and that file does import: we did this with the six reports above, and the imported copy matched the plan line for line. It may not import everywhere, even so. See [importing and checking](references/import-and-check.md).
+**One thing isn't solved: importing.** The six reports in the file ask exactly what the same six ask when SystmOne exports them. But SystmOne also checks which of its servers a file came from, and at the one unit where we tried it, it refused a file made by this skill. We don't fake that field. Whether made files can be allowed in is a question for TPP. See [importing and checking](references/import-and-check.md).
 
 **Not made, approved or supported by TPP or NHS England.** SystmOne is a trademark of TPP. Check every report before you use it: see [safety and limits](references/safety.md).
 
@@ -14,23 +25,36 @@ becomes six joined reports, with a plain-English account of exactly what each on
 
 Because a report that is slightly wrong looks the same as one that is right. Here the model only writes a **plan**, in words you can read. Fixed code checks the plan, refuses anything it isn't sure of, writes the file, and reads it back in English. Codes and cluster names are looked up, never remembered.
 
-## Use it with an agent
+## Which assistant are you using?
 
-Copy this folder into your agent's skills folder. In Claude Code that is `~/.claude/skills/systmone-report-builder`. Then ask for the report you want. Other agents can start from [`AGENTS.md`](AGENTS.md).
+The assistant has to be able to run Python, because a script makes the file. Some can fetch this page's files from the link. The rest need the ZIP: [**download systmone-report-builder.zip**](https://github.com/JLHITS/systmone-report-builder/releases/latest/download/systmone-report-builder.zip).
 
-## Use it by hand
+| Assistant | How to share this with it |
+|---|---|
+| **Claude Code, Codex, Gemini CLI** and other coding agents | Paste the prompt above. They can fetch the link themselves |
+| **ChatGPT** | Attach the ZIP to the chat, then paste the prompt. Its Python can't reach the internet, so the link alone isn't enough. On plans with skills you can add the ZIP once instead: **Plugins**, **Skills**, **Add**, **Upload from your computer** |
+| **Claude** (web or desktop app) | Attach the ZIP to the chat, then paste the prompt. Or add it once as a skill: **Plugins** or **Customize > Skills**, **Add**, then upload the ZIP. Code execution has to be on |
+| **Gemini** (web app) | **Add file**, **More uploads**, **Import code**, then give it this page's address. Google doesn't say whether it can run the code. If it can't, it should give you a plan, not a file |
+
+To keep it in Claude Code, copy the folder to `~/.claude/skills/systmone-report-builder`. In Gemini CLI, run `gemini skills install https://github.com/JLHITS/systmone-report-builder`.
+
+These steps come from each company's own help pages, read in December 2026, and menus change. We have only tried the skill with Claude.
+
+If an assistant hands you a file without having run the script, don't use it.
+
+## Use it without an agent
 
 Python 3.9 or later. Nothing to install.
 
 ```
-python scripts/s1build.py --by-hand examples/copd-smokers-65-and-over.json
 python scripts/s1build.py examples/copd-smokers-65-and-over.json "COPD smokers.rpt"
 python scripts/s1build.py --read "COPD smokers.rpt"
+python scripts/s1build.py --check examples/copd-smokers-65-and-over.json "COPD smokers.rpt"
 python scripts/s1build.py --registers
-python scripts/s1build.py --check examples/copd-smokers-65-and-over.json "exported from SystmOne.rpt"
+python scripts/s1build.py --by-hand examples/copd-smokers-65-and-over.json
 ```
 
-`--read` works on any `.rpt` file, including ones you have been sent. `--check` compares reports you built by hand with the plan, and shows any line that differs.
+The first line makes the file. `--read` says what any `.rpt` asks, including ones you have been sent. `--check` compares any `.rpt` with a plan, and shows any line that differs. `--by-hand` writes the same reports as steps to type into SystmOne, for when a file can't be imported.
 
 ## What's here
 
@@ -43,7 +67,7 @@ python scripts/s1build.py --check examples/copd-smokers-65-and-over.json "export
 | [`references/joins.md`](references/joins.md) | Joining reports |
 | [`references/national-rules.md`](references/national-rules.md) | Turning the QOF rule documents into reports |
 | [`references/report-builder-options.md`](references/report-builder-options.md) | Everything SystmOne's report builder can ask |
-| [`references/import-and-check.md`](references/import-and-check.md) | Getting the reports into SystmOne, and checking them |
+| [`references/import-and-check.md`](references/import-and-check.md) | Importing the file, and checking the reports |
 | [`references/rpt-format.md`](references/rpt-format.md) | The `.rpt` file, byte by byte |
 | [`references/how-tested.md`](references/how-tested.md) | What was tested, how, and what wasn't |
 

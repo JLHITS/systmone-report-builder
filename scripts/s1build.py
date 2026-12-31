@@ -2,10 +2,10 @@
 
     python s1build.py plan.json out.rpt        check the plan, write the file, print the read-back
     python s1build.py plan.json                check the plan and print the read-back only
-    python s1build.py --by-hand plan.json      print the steps for building the same reports in SystmOne yourself
-    python s1build.py --by-hand plan.json steps.txt      the same, saved to a file ready to send
     python s1build.py --read some.rpt          read back any report file
-    python s1build.py --check plan.json my.rpt compare reports built by hand, then exported from SystmOne, with the plan
+    python s1build.py --check plan.json my.rpt compare any report file with the plan
+    python s1build.py --by-hand plan.json      print the same reports as steps to type into SystmOne, for when a file can't be imported
+    python s1build.py --by-hand plan.json steps.txt      the same, saved to a file ready to send
     python s1build.py --registers              list the ready-made registers
 
 The plan format is described in references/plan-format.md. Whoever writes the plan, person or model, never writes bytes or
@@ -859,7 +859,7 @@ def by_hand(file: RptFile) -> str:
 
 
 def check(plan: RptFile, built: RptFile) -> tuple[str, bool]:
-    """Reports built by hand and exported, against the plan. Report by report, by title, in plain English."""
+    """The reports in a file, against the plan. Report by report, by title, in plain English."""
     ours, theirs = {r.report_id: r.title for r in plan.reports}, {r.report_id: r.title for r in built.reports}
     found, out, good = {r.title: r for r in built.reports}, [], True
     for r in plan.reports:
@@ -872,7 +872,7 @@ def check(plan: RptFile, built: RptFile) -> tuple[str, bool]:
         same = sorted(want) == sorted(got)
         good &= same
         out.append(f"{'the same ' if same else 'DIFFERENT'}  {r.title}")
-        out += [f"             the plan says: {x}" for x in want if x not in got] + [f"             SystmOne has:  {x}" for x in got if x not in want]
+        out += [f"             the plan says: {x}" for x in want if x not in got] + [f"             the file says: {x}" for x in got if x not in want]
     extra = len(set(found) - {r.title for r in plan.reports})
     if extra:
         out.append(f"({extra} other reports in the file are not in the plan)")
@@ -893,7 +893,7 @@ def main(args: list[str]) -> int:
         except (PlanError, rptfile.RptError, json.JSONDecodeError) as problem:
             print(f"Not checked: {problem}", file=sys.stderr)
             return 1
-        print(said + ("\n\nEverything matches the plan." if good else "\n\nPut the differences right in SystmOne before anyone uses these."))
+        print(said + ("\n\nEverything matches the plan." if good else "\n\nPut the differences right before anyone uses these."))
         return 0 if good else 1
     steps = len(args) in (2, 3) and args[0] == "--by-hand"
     if steps:

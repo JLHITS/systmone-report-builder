@@ -1,10 +1,10 @@
-# Getting the reports into SystmOne, and checking them
+# Importing the file, and checking the reports
 
-## First: which files SystmOne takes
+## Which files SystmOne takes
 
 | The file | What happened when we imported it |
 |---|---|
-| Written by this skill's script | Refused |
+| Written by this skill | Refused, at the one unit where we tried it |
 | Exported by SystmOne, on the same connection | Imported. Six joined reports came in with new numbers of their own, and still matched the plan line for line |
 | Exported by SystmOne somewhere else (two files, both shared publicly for others to import) | Refused |
 
@@ -12,17 +12,22 @@ The message each time was that reports can't be imported from a different SystmO
 
 Every export carries the address of the SystmOne server the person was connected to. On our unit, SystmOne took the files with the address it was connected to and refused the rest. So a real export can be refused too, at a unit that connects another way. We don't know how many addresses are in use, or whether every unit checks like this.
 
-The script leaves that address out. Don't copy it from somebody's export to get past the message: the check belongs to TPP, and getting round it isn't a decision for a script or an agent. If you want to import made files, ask TPP, through whoever runs SystmOne for your organisation.
+A file made by this skill didn't come from a SystmOne server, so the script leaves the address empty. Don't copy one from somebody's export to get past the message: the check belongs to TPP, and getting round it isn't a decision for a script or an agent. TPP can say whether made files can be allowed in, and how. Ask through whoever runs SystmOne for your organisation.
 
-| You want | Use |
-|---|---|
-| The reports in SystmOne now | The build-by-hand steps, below |
-| A file that others can import | Build the set once, check it, then select the reports and press **Export**. Try it at one of the places that will use it before you send it round |
-| To check or keep the logic | The plan and the read-back |
+## Import it
 
-An export also carries a number for the member of staff who saved each report. Ask your organisation before you share one.
+1. **Clinical Reporting**, then **Import**, then choose the `.rpt` file. The name must end in `.rpt`.
+2. If SystmOne says the reports are from a different SystmOne environment, it has refused the file and nothing was added. See "If it is refused" below.
+3. Otherwise it says how many reports it read. Press **Ok**.
+4. It then asks for a category. **Keep Existing Categories** leaves the set where the file says. If you choose another, it asks whether to move them there.
+5. Importing adds new copies. It doesn't replace reports with the same name, so importing twice gives you two of each.
+6. Nothing runs until you run it.
 
-## Build them by hand
+You need the right to change clinical reports. If the button is missing or grey, ask your SystmOne administrator.
+
+## If it is refused
+
+The same reports can be typed into SystmOne:
 
 ```
 python scripts/s1build.py --by-hand plan.json "How to build it in SystmOne.txt"
@@ -44,21 +49,13 @@ python scripts/s1build.py --check plan.json built.rpt
 
 It goes report by report and shows any line that differs. The export holds no patients, but it does carry details of the organisation and staff. The person can give it to you to check if their organisation is happy with that. It must not go anywhere public.
 
-**If a program fills in the window for you**, it must click into each number or date box, type, and click out again. SystmOne doesn't take what was typed until the box loses the focus, and it says nothing: in our tests a script typed an age of 65 and the saved report said 0. Always run the check above.
+That export can also be imported by others whose SystmOne connects to the same server. Ask your organisation before you share one, and try it at one of the places that will use it first.
 
-## If you have a file SystmOne accepts
-
-1. **Clinical Reporting**, then **Import**, then choose the `.rpt` file. The name must end in `.rpt`.
-2. SystmOne says how many reports it read. Press **Ok**.
-3. It then asks for a category. **Keep Existing Categories** leaves the set where the file says. If you choose another, it asks whether to move them there.
-4. Importing adds new copies. It doesn't replace reports with the same name, so importing twice gives you two of each.
-5. Nothing runs until you run it.
-
-You need the right to change clinical reports. If the button is missing or grey, ask your SystmOne administrator.
+**Click out of each number or date box** before you press **Ok**. SystmOne doesn't take what was typed until you do, and it says nothing: in our tests an age of 65 was typed and the saved report said 0.
 
 ## Check before you use it
 
-Do these every time, whoever built it.
+Do these every time, however the reports got there.
 
 1. **Read SystmOne's own account.** Right-click the last report, choose **Report Information**, then **Expand All Joins**. Compare it line by line with the read-back. If a line differs, stop.
 2. **Look at the parts before the total.** Run it, then look at each joined report's count. A register should be close to the one SystmOne's own QOF report gives.
