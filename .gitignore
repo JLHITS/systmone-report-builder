@@ -3,3 +3,4 @@ __pycache__/
 *.rpt
 !evals/*/files/*.rpt
 evals-workspace/
+systmone.local.json

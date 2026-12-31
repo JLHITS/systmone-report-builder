@@ -6,6 +6,8 @@ Done in December 2026 on one live SystmOne unit in England: a hub shared by seve
 
 The original client trials below describe the earlier release. The revised builder checks linked targets, organisation-group consistency and the raw criteria before reporting a match. It also validates the handover against the files on disk. These tests do not demonstrate import or clinical accuracy.
 
+Version 1.4 changed two values in the file: the marker at the start of each report, and the source address when the operator sets one. We built every example and register, 50 plans holding 163 definitions, with versions 1.3.2 and 1.4. With those two values put into the 1.3.2 files, both versions gave the same bytes. The conditions, joins, IDs, read-back and manual steps were identical. The code that writes the file (`rptfile.py`) wasn't touched.
+
 The revised COPD register uses seven reports, so the smoking and age example now has ten. An exhaustive date-only test examines 4,096 synthetic combinations of diagnosis, administrative coding and resolution. The explicitly dated exclusions match the strict-after rule in that model. Equal dates, future entries and the administrative window still need confirmation locally.
 
 An additional comparison of 21 archived national exports found repeated titles in four files. Strict mode refuses ambiguous bindings. Criterion 302 was the most frequent unexplained setting and remains unsupported pending direct confirmation of its meaning. No native exports are distributed.
@@ -29,7 +31,16 @@ At a unit on the NHS network, on 31 December 2026:
 | One of the two files the hub had refused. Its server address wasn't this unit's | Imported, all 10 reports |
 | A new report made at the unit, exported and imported again | Imported |
 
-So no file this skill wrote has ever been imported, on either network. The six original definitions matched the earlier English comparison. One moving-date criterion had different internal calendar fields. The revised checker reports such differences.
+Later that day, in an NHS SystmOne environment:
+
+| Tested | Result |
+|---|---|
+| A generated file with only its source address corrected | **Refused**, with a different message: invalid, corrupt or from a previous version |
+| A generated file with its source address and the marker corrected | **Imported** |
+
+The marker had been compared first across 13 native reports in four exports, some with different source addresses. It was the same in all of them. A separate binary comparison confirmed that no other byte of the contents had changed. So those two fields were enough, in that environment. The two fields were corrected after the files were made. No file straight from version 1.4 has been imported yet, and what was imported shows nothing about whether the patients found are right.
+
+The six original definitions matched the earlier English comparison. One moving-date criterion had different internal calendar fields. The revised checker reports such differences.
 
 ## The file
 
@@ -119,6 +130,10 @@ The original definitions were reviewed against the QOF v51 reports. A comparison
 
 ## Not tested
 
+- Importing a file straight from version 1.4, with nothing corrected afterwards.
+- Importing a corrected file over the internet, at a second NHS environment, or with another version of SystmOne.
+- Whether the marker changes between versions of SystmOne.
+- The counts of an imported generated report against a trusted QOF report.
 - Importing on the NHS network a file exported over the internet.
 - Running or counting reports at any unit but the one hub, and other versions of SystmOne.
 - Any result against patients' notes. That is for the people who use the report: see `import-and-check.md`.

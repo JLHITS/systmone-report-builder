@@ -38,14 +38,14 @@ Numbers are signed, highest byte first. A **long** is 8 bytes and an **int** is 
 
 | Field | Kind | Meaning |
 |---|---|---|
-| source address | text | Appears to identify an export environment. The importer’s decision rule is unknown. The offline builder has no real server. Do not copy or adapt origin information from native exports. See `import-and-check.md`. |
+| source address | text | Looks like the IPv4 address of the server that made the export. SystmOne refuses a file whose address it doesn't accept, but its exact rule is unknown. The operator sets it. Without that the builder writes `127.0.0.1` and calls the file offline. See `import-and-check.md`. |
 | number of reports | int | *Certain* |
 
 **Each report**
 
 | # | Field | Kind | Meaning |
 |---|---|---|---|
-| 1 | unknown a | long | The same in every export we have seen, from several organisations, so it doesn't identify one. We don't know what it is. The script writes -1 |
+| 1 | unknown a | long | An observed compatibility marker: 3189015829, or `00 00 00 00 BE 14 85 15`. The same in every export we have looked at, from several organisations and source addresses, so it doesn't identify one. With -1 here and an accepted source address, SystmOne called the file invalid, corrupt or from a previous version. With this number it imported. What it means is *unknown*, and TPP hasn't confirmed it. The script writes it as `REPORT_FORMAT_MARKER` |
 | 2 | report id | long | What joins point at. *Certain* |
 | 3 | title | text | *Certain* |
 | 4 | category | text | `Category` or `Category;Sub-category`. *Certain* |
@@ -191,7 +191,7 @@ AC ED 00 05                                   start of the file
 00 09 "192.0.2.1"                             source address
 00 00 00 01                                   1 report
 
-00 00 00 00 00 00 00 07                       unknown a
+00 00 00 00 BE 14 85 15                       unknown a, the marker
 00 00 00 00 00 00 03 E9                       report id 1001
 00 08 "Over 65s"                              title
 00 09 "Demo;Ages"                             category
@@ -227,7 +227,7 @@ FF x 32                                       date comparison, offsets, at least
 
 ## 7. What isn't explained
 
-- Two of the unknown longs, and the flag in a report.
+- Two of the unknown longs, and the flag in a report. For the first, we know which number SystmOne wants and not why, or whether another version would want another.
 - How join kind 15 differs from 10.
 - Join kinds 5, 6, 8, 9, 11 to 14 and 16, which we haven't seen. Unit 3, seen only beside an offset of 0.
 - How drugs, action groups and vaccine contents are numbered.

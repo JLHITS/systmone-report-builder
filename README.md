@@ -17,7 +17,9 @@ For a request like this one
 
 the agent produces a file with ten linked definitions, plus the reviewed plan, English criteria, manual steps and a manifest. The two COPD paths each check the date of resolution. The skill runs locally with Python and does not connect to SystmOne.
 
-**SystmOne won't import these files yet.** We tried four, at two units: one that uses SystmOne over the internet and one on the NHS network. All were refused: SystmOne says the reports come from a different environment. What a file asks makes no difference: one holding a single simple report was refused too, while files exported by SystmOne went in. So each file comes with steps for building the same reports by hand. Whether made files can be let in is a question for TPP, and we don't copy a real server address into a file to get past the check. See [importing and checking](references/import-and-check.md).
+**Can SystmOne import these files?** It has, in one place. On 31 December 2026 an externally made file was imported in an NHS SystmOne environment, after two fields were corrected: the source address at the top of the file, and a marker at the start of each report. The builder now writes the marker itself. The address belongs to your environment, so [you set it](references/import-and-check.md#set-your-source-address) on your own computer. Without it the file is made **offline**, and SystmOne will probably refuse it.
+
+One environment is not every environment. We haven't tried this with SystmOne over the internet, or with other versions, and TPP hasn't confirmed what either field means. So each file still comes with steps for building the same reports by hand. And an import that works says nothing about whether the list of patients is right: [check it](references/import-and-check.md#check-before-you-use-it) every time.
 
 This is an independent tool. TPP and NHS England have not endorsed it. SystmOne is a trademark of TPP. Before clinical use, review [safety and limits](references/safety.md).
 
@@ -55,6 +57,8 @@ python scripts/s1build.py --registers
 python scripts/s1build.py --by-hand examples/copd-smokers-65-and-over.json
 ```
 
+These make offline files unless you have [set your source address](references/import-and-check.md#set-your-source-address). To give it for one file, add `--source-address` and the address. To leave it out on purpose, add `--offline`.
+
 The first line creates a complete handover in a new folder. The second creates just the report file. Strict `--check` compares the entire file, including the linked targets. Use `--check-subset` only to allow unrelated reports in the same export. `--read` says what any `.rpt` asks, including ones you have been sent. `--check` compares any `.rpt` with a plan, and shows any line that differs. `--by-hand` writes the same reports as steps to type into SystmOne, for when a file can't be imported.
 
 ## What's here
@@ -74,13 +78,13 @@ The first line creates a complete handover in a new folder. The second creates j
 
 ## Before you share a file
 
-A native export can identify organisations and staff. Keep exports private. Titles and category names come from your plan, so keep them free of identifiable details.
+A native export can identify organisations and staff. Keep exports private. A file made with your source address holds that address, so treat it the same way: use `--offline` for anything you publish. Titles and category names come from your plan, so keep them free of identifiable details.
 
 ## Helping
 
-Issues and pull requests are welcome, above all: a report that gave the wrong people, a setting the read-back calls `NOT READ`, or a rule that has changed. Say what SystmOne's Report Information window shows. Never include patient details, real exports or text copied from SystmOne's help.
+Issues and pull requests are welcome, above all: a report that gave the wrong people, a setting the read-back calls `NOT READ`, a rule that has changed, or whether a made file imported where you are. Say what SystmOne's Report Information window shows. Never include patient details, real exports, server addresses or text copied from SystmOne's help.
 
-Run `python -m unittest discover tests` in the repository. For a trusted release created from this checkout, run `python tests/check_release.py systmone-report-builder.zip` to compare every packaged file and test every example from a fresh directory.
+Run `python -m unittest discover tests` in the repository. For a trusted release created from this checkout, run `python tests/check_release.py systmone-report-builder.zip` to compare every packaged file and test every example from a fresh directory. What changed in each version is on the [releases page](https://github.com/JLHITS/systmone-report-builder/releases).
 
 To check membership changes between [NHS Primary Care Domain releases](https://digital.nhs.uk/data-and-information/data-collections-and-data-sets/data-collections/primary-care-business-rules/quality-and-outcome-framework-qof-business-rules/primary-care-domain-reference-set-portal./), download the content tables, keep IDs as text and run `python scripts/audit_refsets.py previous.txt current.txt`. This compares code sets and reports additions and removals by cluster. Check missing and drug lists separately. Keep local exports and clinical material out of the repository.
 

@@ -10,9 +10,14 @@ You turn a request into an **.rpt file** holding a small set of joined SystmOne 
 
 A wrong report still runs and gives a believable number, so most of the work is in getting the question right.
 
-**Tell the person about importing before they try the file.** SystmOne has refused every file this skill made that we tried to import: four files, at two units, one on the internet and one on the NHS network. It takes files that came from its own environment, and these didn't. Changing what the reports ask doesn't help. So expect a refusal, say so at the start of your note, and always send `steps.txt` with the file. Never copy a server address or other origin fields from a real export to change that outcome. See `references/import-and-check.md`.
+**Tell the person about importing before they try the file.** Say which kind of file it is, at the start of your note, and always send `steps.txt` with it:
 
-**Keep three things apart in what you say.** The script checks that the file asks what the plan says. Only an import shows whether a unit takes it. Only a clinician can say whether the list is right.
+- **Offline**, when no source address is set. The script says `OFFLINE`. Expect SystmOne to refuse it.
+- **Configured**, when the person has set the address for their own environment. A file corrected this way was imported on 31 December 2026 in one NHS SystmOne environment. Nobody has tried others, SystmOne over the internet, or other versions, so it may still be refused. Never promise that it will import.
+
+**The source address is the person's to give.** They set it on their own computer, or tell you to use it, for a SystmOne they are authorised to import into. Pass it with `--source-address`. Never guess it, search for it, or take it out of an export on your own initiative. Don't repeat it in the plan, a title, your reply or anything public. Don't fill in any other origin field: staff, owner and organisation numbers stay empty. See `references/import-and-check.md`.
+
+**Keep three things apart in what you say.** The script checks that the file asks what the plan says. Only an import shows whether a unit takes it. Only a clinician can say whether the list is right. Passing one says nothing about the next.
 
 ## Before you start
 
@@ -73,7 +78,7 @@ python scripts/s1build.py --bundle plan.json handover
 python scripts/s1build.py --check handover/plan.json handover/report.rpt
 ```
 
-Use a fresh output directory. The first command writes the plan, criteria, manual steps, manifest and, when supported, the file. Run the second only if a file was produced. On a hub, with unknown scope, an unresolved coding gap or a manual page, give the steps and explain what must be decided. Never edit the script to force an unsupported setting.
+Use a fresh output directory. The first command writes the plan, criteria, manual steps, manifest and, when supported, the file. Add `--source-address` with the address the person gave you, or `--offline` to leave it out on purpose. The manifest records that the file was generated and not exported by SystmOne, and which of the two modes made it. Run the second only if a file was produced. On a hub, with unknown scope, an unresolved coding gap or a manual page, give the steps and explain what must be decided. Never edit the script to force an unsupported setting.
 
 ### 5. Verify the result against the request
 
@@ -83,9 +88,9 @@ Use synthetic histories with expected outcomes. Include an in-case, an out-case 
 
 ### 6. Hand it over
 
-Lead with the final report names, who they find and the relevant exclusions. Give the .rpt when supported and package the plan, criteria, manual steps and manifest alongside it. If renaming the file for delivery, keep its bytes identical to the manifest entry. Include the assumptions, QOF version and any local case-finding definitions. State import status, whether the report was run and the data cut-off if known. Never infer a patient count.
+Lead with the final report names, who they find and the relevant exclusions. Give the .rpt when supported and package the plan, criteria, manual steps and manifest alongside it. If renaming the file for delivery, keep its bytes identical to the manifest entry. Include the assumptions, QOF version and any local case-finding definitions. State import status, whether the report was run and the data cut-off if known. Never infer a patient count, and never say a file was imported unless somebody did it and told you.
 
-Explain **Reporting → Clinical Reporting → Import**, and that SystmOne will probably refuse the file. The way that works today is `steps.txt`: the same reports, typed in, then checked with `--check`. Give the relevant checks from `references/import-and-check.md`. Ask for local clinical review before coding, recall, treatment or exclusions. Case finding identifies records for review and cannot establish a diagnosis.
+Explain **Reporting → Clinical Reporting → Import**, and whether to expect a refusal: probably for an offline file, possibly for a configured one. `steps.txt` is the fallback: the same reports, typed in. Either way, have them export what is now in SystmOne and compare it with `--check`, then give the relevant checks from `references/import-and-check.md`. A file that SystmOne accepted hasn't been shown to find the right patients. Ask for local clinical review before coding, recall, treatment or exclusions. Case finding identifies records for review and cannot establish a diagnosis.
 
 ## Reading a report someone already has
 
