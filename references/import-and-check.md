@@ -10,9 +10,11 @@
 
 The message each time was that reports can't be imported from a different SystmOne environment.
 
-Every export carries the address of the SystmOne server the person was connected to. On our unit, SystmOne took the files with the address it was connected to and refused the rest. So a real export can be refused too, at a unit that connects another way. We don't know how many addresses are in use, or whether every unit checks like this.
+Every export carries the address of the SystmOne server the person was connected to. On our unit, SystmOne took the files with the address it was connected to and refused the rest. So a real export can be refused too, at a unit that connects another way.
 
-A file made by this skill didn't come from a SystmOne server, so the script leaves the address empty. Don't copy one from somebody's export to get past the message: the check belongs to TPP, and getting round it isn't a decision for a script or an agent. TPP can say whether made files can be allowed in, and how. Ask through whoever runs SystmOne for your organisation.
+**The likely reason is the network.** Some units reach SystmOne over the internet, and most practices over the NHS network (HSCN). Our unit uses the internet. The two files it refused have addresses close to each other and nothing like ours, which fits both having been exported on the NHS network. If that is right, a file exported on one network won't import on the other. We haven't tried an import on the NHS network, and we don't know whether files pass between different addresses there.
+
+A file made by this skill didn't come from a SystmOne server, so the script writes `127.0.0.1`, which means "this computer". Don't copy a real address from somebody's export to get past the message: the check belongs to TPP, and getting round it isn't a decision for a script or an agent. TPP can say whether made files can be allowed in, and how. Ask through whoever runs SystmOne for your organisation.
 
 ## Import it
 

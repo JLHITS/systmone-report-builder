@@ -9,7 +9,7 @@ Done in December 2026 on one live SystmOne unit in England: a hub shared by seve
 | A file this skill wrote | **Refused.** SystmOne said reports can't be imported from a different SystmOne environment. See `import-and-check.md` |
 | One report exported by SystmOne on the same unit | Imported, as a second copy |
 | The COPD example's six reports, made in SystmOne's Create Report window to the same plan, exported, imported to another category, and exported again | Imported. All six matched the plan both times, and the joins in the copy pointed at the copies |
-| Two files exported by SystmOne elsewhere | **Refused**, with the same message. The server address in each was not the one we were connected to |
+| Two files exported by SystmOne elsewhere | **Refused**, with the same message. The server address in each was not the one we were connected to. They look as if they came from the NHS network, and our unit uses the internet |
 
 So a file this skill wrote has never been imported. The checks below compare what it writes with files SystmOne exported. For the COPD example, all six reports in the skill's file ask the same as the six SystmOne exported.
 
@@ -101,7 +101,7 @@ Every ready-made register was compared with the way SystmOne's own QOF v51 repor
 
 ## Not tested
 
-- Importing at any other unit, or from any connection but ours.
+- Importing at any other unit, or on the NHS network. Ours connects over the internet.
 - Any unit but the one hub, a practice's own unit included, and other versions of SystmOne.
 - Any result against patients' notes. That is for the people who use the report: see `import-and-check.md`.
 - The counts of a report that takes an earliest or latest from another. It saved and ran, but SystmOne doesn't allow the organisation group on one, so at the hub it could only count 0.

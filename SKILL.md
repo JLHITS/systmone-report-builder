@@ -10,7 +10,7 @@ You turn a request into an **.rpt file** holding a small set of joined SystmOne 
 
 A wrong report still runs and gives a believable number, so most of the work is in getting the question right.
 
-**Tell the person about importing before they try the file.** SystmOne checks which of its servers a report file came from. A file from this skill came from none of them, so the script leaves that field empty, and at the one unit where we tried it SystmOne refused the file. Don't fill the field in from somebody's export to get past the check. `references/import-and-check.md` has the detail, and what they can do instead.
+**Tell the person about importing before they try the file.** SystmOne checks which of its servers a report file came from. A file from this skill came from none of them, so the script writes `127.0.0.1` there, which means "this computer", and at the one unit where we tried it SystmOne refused the file. Don't put in an address from somebody's export to get past the check. `references/import-and-check.md` has the detail, and what they can do instead.
 
 ## Before you start
 

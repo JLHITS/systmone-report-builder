@@ -45,7 +45,7 @@ Numbers are signed, highest byte first. A **long** is 8 bytes and an **int** is 
 
 | # | Field | Kind | Meaning |
 |---|---|---|---|
-| 1 | unknown a | long | The same in every report of an export, so it seems to describe the organisation that exported it. Remove it before sharing a file |
+| 1 | unknown a | long | The same in every export we have seen, from several organisations, so it doesn't identify one. We don't know what it is. The script writes -1 |
 | 2 | report id | long | What joins point at. *Certain* |
 | 3 | title | text | *Certain* |
 | 4 | category | text | `Category` or `Category;Sub-category`. *Certain* |
