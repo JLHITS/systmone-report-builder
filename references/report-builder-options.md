@@ -77,9 +77,9 @@ One of these in each report.
 
 | Page | You can ask for | In a file |
 |---|---|---|
-| Coded Entries | Any coded entry; listed codes, with or without the codes beneath them; a cluster. Each can be any, the most recent or the earliest, and "without a more recent" one from another list or cluster | Yes |
+| Coded Entries | Any coded entry; listed codes, with or without the codes beneath them; a cluster. Each can be any, most recent or earliest | Yes. Use a later cluster with a cluster and a later list with a list. For mixed sources use a separate dated exclusion. |
 | Numerics | Any reading; a reading of a named thing; a reading in a cluster, compared with a number | Cluster, height, weight and BMI: Yes |
-| Blood Pressure | Any reading, or compared with a pair of numbers, latest or any, by type of reading | Yes |
+| Blood Pressure | Any reading, or compared with a pair of numbers, latest or any, by type of reading | The file writer supports over or under a pair, latest or any. Use manual steps for type filters or the presence of a reading without a threshold. A BP code can lack values. |
 | Medication | Any; controlled; exact drugs; action group; name; a drug cluster. Then every issue or the first of each drug; acute, repeat or both; start date and end date | A medicine cluster goes in as a coded entry: Yes. The rest by hand |
 | Repeat Templates | Any; exact drugs; action group; name. Then current, past, all or the first one; review date, first and last issued, how many issues made and left | By hand |
 | Prescriptions | Has a prescription | By hand |

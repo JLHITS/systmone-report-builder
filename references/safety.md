@@ -23,7 +23,7 @@ That is why this skill works the way it does:
 ## Don't build it, or stop and ask, when
 
 - the request depends on codes and you have no cluster for them. `SKILL.md` step 2 says where to look. If nothing turns up, leave a `to agree` gap in the plan and ask for the code list. Don't write codes from memory.
-- the request is for a national measure and you can't open the current rules.
+- the request requires a current national measure and you cannot verify the rules. Supply only a clearly labelled planning draft until they are checked.
 - the result would directly start, stop or change someone's treatment with nobody looking at the record.
 - the wording can mean two groups of people and the difference matters clinically.
 
@@ -38,7 +38,7 @@ That is why this skill works the way it does:
 ## Privacy
 
 - An .rpt file holds definitions only: no patients and no counts.
-- An **exported** .rpt does identify the organisation it came from, and the staff member who changed each report. Don't post real exports in public, on a forum or in an issue here. Files made by this skill carry none of that.
+- An **exported** .rpt does identify the organisation it came from, and the staff member who changed each report. Don't post real exports in public, on a forum or in an issue here. Generated metadata uses placeholders. Free text and titles are user-supplied, so keep them anonymous.
 - Don't paste lists of patients into a model. Building a report never needs them.
 
 ## Sources

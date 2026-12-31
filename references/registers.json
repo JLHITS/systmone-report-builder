@@ -42,13 +42,21 @@
    ]
   },
   "COPD_REG": {
-   "says": "COPD, not resolved: a disorder code at any time or an administrative code in the last 2 years. Registered for GMS",
+   "says": "COPD disorder or recent administrative code strictly after any resolution. Registered for GMS. Verify same-day entries locally.",
    "reports": [
-    {"key": "main", "title": "QOF v51 COPD_REG COPD register", "patients": "gms", "join": {"in any": ["disorder", "admin"]}},
-    {"key": "disorder", "title": "QOF v51 COPD_REG part - COPD disorder code not resolved", "patients": "gms",
-     "where": [{"ask": "cluster", "name": "COPDDIAG", "which": "latest"}, {"ask": "no later cluster", "name": "COPDRES"}]},
-    {"key": "admin", "title": "QOF v51 COPD_REG part - COPD admin code in the last 2 years not resolved", "patients": "gms",
-     "where": [{"ask": "cluster", "name": "COPDPROC", "which": "latest"}, {"ask": "no later cluster", "name": "COPDRES"}, {"ask": "date", "after": {"months ago": 24}}]}
+    {"key": "main", "title": "COPD REG01 - QOF v51 - COPD register at run date", "patients": "gms", "join": {"in any": ["disorder valid", "admin valid"]}},
+    {"key": "disorder", "title": "COPD BASE01 - Latest disorder code", "patients": "gms",
+     "where": [{"ask": "cluster", "name": "COPDDIAG", "which": "latest"}]},
+    {"key": "disorder resolved", "title": "COPD EX01 - Resolution on or after latest disorder code", "patients": "gms",
+     "where": [{"ask": "cluster", "name": "COPDRES", "which": "any"}], "join": {"dated": {"on or after": "disorder"}}},
+    {"key": "disorder valid", "title": "COPD BASE02 - Disorder code after any resolution", "patients": "gms",
+     "join": {"in all": "disorder", "not in": "disorder resolved"}},
+    {"key": "admin", "title": "COPD BASE03 - Latest administrative code in the past 24 months", "patients": "gms",
+     "where": [{"ask": "cluster", "name": "COPDPROC", "which": "latest"}, {"ask": "date", "after": {"months ago": 24}}]},
+    {"key": "admin resolved", "title": "COPD EX02 - Resolution on or after latest administrative code", "patients": "gms",
+     "where": [{"ask": "cluster", "name": "COPDRES", "which": "any"}], "join": {"dated": {"on or after": "admin"}}},
+    {"key": "admin valid", "title": "COPD BASE04 - Recent administrative code after any resolution", "patients": "gms",
+     "join": {"in all": "admin", "not in": "admin resolved"}}
    ]
   },
   "DEM_REG": {

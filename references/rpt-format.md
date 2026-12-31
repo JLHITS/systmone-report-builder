@@ -38,7 +38,7 @@ Numbers are signed, highest byte first. A **long** is 8 bytes and an **int** is 
 
 | Field | Kind | Meaning |
 |---|---|---|
-| source address | text | The IP address of the SystmOne server the exporter was connected to: ours was the address SystmOne had open at the time. SystmOne compares it on import. It isn't a checksum, and we found none in the file. Don't put one from a real export into a made file: see `import-and-check.md` |
+| source address | text | Appears to identify an export environment. The importer’s decision rule is unknown. The offline builder has no real server. Do not copy or adapt origin information from native exports. See `import-and-check.md`. |
 | number of reports | int | *Certain* |
 
 **Each report**
@@ -145,7 +145,7 @@ Values are made up. *W* means the builder can write it.
 | 1102 to 1105 | Codes: any, most recent, earliest, without a more recent | `false~exact~with children~left out~left out with children~~false for CTV3, true for SNOMED CT~50~the same` with `;` between codes | W |
 | 1106 to 1109 | A code in a cluster: any, most recent, earliest, without a more recent. `true` counts only new episodes | `false~CLUSTER` | W |
 | 1301 | Has a blood pressure reading | empty, setting 0 | |
-| 1302 | Blood pressure | `true for the most recent only~systolic~diastolic`, then sometimes `~true~` and types of reading with `¬` between them | W without types |
+| 1302 | Blood pressure | `true for the most recent only~systolic~diastolic`, then sometimes `~true~` and types of reading with `¬` between them | W for paired thresholds without types |
 | 1401 | Date of the event | a date | W |
 | 1404 | More than so many matches | `4` | W |
 | 1408, 1409 | Who did it; where | ids | |

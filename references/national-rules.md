@@ -2,8 +2,7 @@
 
 How the public Quality and Outcomes Framework (QOF) business rules are written, how SystmOne's own system-wide reports carry them out, and how to do the same in a small set of reports.
 
-The rules change every April and are often corrected during the year. Before you build anything called "QOF", open the current rules on the NHS England site and check the version number, even when you use the ready-made registers: they follow version 51. If you can't get online, say in your note which version you used and that it should be checked. This page was checked against **version 51 (2026/27)**:
-<https://digital.nhs.uk/data-and-information/data-collections-and-data-sets/data-collections/quality-and-outcomes-framework-qof/business-rules>
+Use the [NHS England rules index](https://digital.nhs.uk/data-and-information/data-collections-and-data-sets/data-collections/primary-care-business-rules/business-rules/) to check the current release. This library models [QOF v51 for 2026/27](https://digital.nhs.uk/data-and-information/data-collections-and-data-sets/data-collections/primary-care-business-rules/business-rules/quality-and-outcomes-framework-qof-business-rules-v51-2026). Record document revisions and check code membership separately against the [Primary Care Domain portal](https://digital.nhs.uk/data-and-information/data-collections-and-data-sets/data-collections/primary-care-business-rules/quality-and-outcome-framework-qof-business-rules/primary-care-domain-reference-set-portal./) or TRUD for medicines. Offline, supply a clearly labelled planning draft. Do not claim current national equivalence or provide a payment figure.
 
 ## Contents
 
@@ -58,13 +57,7 @@ One report can hold only one clinical item, which is why the full national build
 
 **What SystmOne's own version looks like.** 59 reports: one for each named date, separate chains for patients with and without a resolved code, and an OR join of the four rules at the top. Most other registers are much shorter. Hypertension, atrial fibrillation and dementia are one report each.
 
-**A small set that asks the same question.** See `examples/`. It comes to three reports:
-
-- most recent `COPDDIAG` code, with no more recent `COPDRES` code;
-- most recent `COPDPROC` code, dated in the last two years, with no more recent `COPDRES` code;
-- either of those, registered for GMS.
-
-A small set like this is easier to read and to check. It can't tell you which rule let a patient in, so use the full version if someone needs that.
+**Run-date implementation.** The revised register uses seven reports. For each of COPDDIAG and COPDPROC, take the latest applicable code, find resolutions on or after it, then exclude that group from the branch. The administrative path also requires a date after the 24-month boundary. Combine the two branches with OR. This follows the strict ordering in COPDLAT_DAT. Check ties, future entries, the cut-off day and re-diagnosis locally. The full example adds two smoking reports and one final report with the age condition.
 
 **Older names.** Before version 51 there was one `COPD_COD` cluster. Local reports that still use `COPD` are asking last year's question.
 
@@ -81,6 +74,6 @@ So ask what the report is for. For recall, the ready-made register is still the 
 
 - **Same name, different year.** A folder can hold reports for several versions. Check the version in the folder name.
 - **A cluster can be renamed or split.** Check each name in `clusters.tsv`.
-- **Same day.** "After" means a later day. A diagnosis and a resolved code on the same day is an edge case worth testing. The learning disability register differs from the rest: there, a removal code on the same day does take the patient off.
+- **Same day.** "After" means a later day. A diagnosis and a resolved code on the same day is an edge case worth testing. The learning disability removal and COPD resolution rules both require explicit attention to ties. Read each field definition before copying that logic to another register.
 - **End of year or now.** The rules look at 31 March. SystmOne's own QOF reports hold special dates that stand for the payment year's end, so they can be counted as at now or as at the year end. The dates this skill writes count from today.
 - **Age limits are part of the register.** Diabetes counts from 17, CKD from 18, and asthma has a treatment rule and an age limit. A bare diagnosis report will count more people than the register does.

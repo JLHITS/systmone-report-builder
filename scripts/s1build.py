@@ -4,6 +4,8 @@
     python s1build.py plan.json                check the plan and print the read-back only
     python s1build.py --read some.rpt          read back any report file
     python s1build.py --check plan.json my.rpt compare any report file with the plan
+    python s1build.py --check-subset plan.json my.rpt allow unrelated extra reports
+    python s1build.py --bundle plan.json new-folder  build a complete local handover
     python s1build.py --by-hand plan.json      print the same reports as steps to type into SystmOne, for when a file can't be imported
     python s1build.py --by-hand plan.json steps.txt      the same, saved to a file ready to send
     python s1build.py --registers              list the ready-made registers
@@ -16,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 import sys
 from calendar import monthrange
@@ -25,6 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rptfile  # noqa: E402
 from rptfile import NONE, Criterion, Join, Report, RptFile  # noqa: E402
+from s1check import compare_reports, structure_issues  # noqa: E402
 
 LIBRARY = Path(__file__).resolve().parent.parent / "references" / "registers.json"
 CLUSTERS = Path(__file__).resolve().parent.parent / "references" / "clusters.tsv"
@@ -32,6 +36,38 @@ CLUSTERS = Path(__file__).resolve().parent.parent / "references" / "clusters.tsv
 
 class PlanError(ValueError):
     """The plan asks for something that is wrong, unclear or not yet proven."""
+
+
+def _text(value, name):
+    if not isinstance(value, str) or not value.strip():
+        raise PlanError(f"{name} needs non-empty text")
+    return value
+
+
+def _json(path):
+    def pairs(fields):
+        obj = {}
+        for name, value in fields:
+            if name in obj:
+                raise PlanError(f"Duplicate JSON key {name!r}. Combine the conditions in one list.")
+            obj[name] = value
+        return obj
+
+    def numeric(s):
+        n = float(s)
+        if not math.isfinite(n):
+            raise PlanError("Numbers must be finite")
+        return n
+
+    return json.loads(Path(path).read_text(encoding="utf-8-sig"), object_pairs_hook=pairs,
+                      parse_constant=numeric, parse_float=numeric)
+
+
+def _choices(value, name):
+    choices = [value] if isinstance(value, str) else value
+    if not isinstance(choices, list) or not choices or not all(isinstance(x, str) for x in choices):
+        raise PlanError(f"{name} must contain at least one choice")
+    return choices
 
 
 PATIENTS = {"gms": 1, "private": 2, "temporary": 4, "applied": 16, "another service": 8, "no type": 32, "walk-in": 64, "online user": 512}
@@ -79,10 +115,16 @@ def _whole(value, what: str, low: int = 0, high: int = 10 ** 9) -> int:
 
 def _known_clusters(readings: bool = False) -> set[str]:
     """The clusters in clusters.tsv, or only those SystmOne's Numerics page offers."""
-    if not CLUSTERS.exists():
-        return set()
-    lines = [x for x in CLUSTERS.read_text(encoding="utf-8").splitlines() if x and not x.startswith("#")]
-    return {x.split("\t")[0] for x in lines[1:] if not readings or x.split("\t")[5] == "yes"}
+    try:
+        rows = [x.split("\t") for x in CLUSTERS.read_text(encoding="utf-8-sig").splitlines()
+                if x and not x.startswith("#")]
+    except (OSError, UnicodeError) as exc:
+        raise PlanError("Cannot read clusters.tsv. Restore the complete skill.") from exc
+    if (len(rows) < 2 or rows[0] != ["name", "national name", "description", "refset", "used in", "reading"]
+            or any(len(r) != 6 or not r[0] or r[5] not in ("yes", "") for r in rows[1:])
+            or len({r[0] for r in rows[1:]}) != len(rows) - 1):
+        raise PlanError("Missing or malformed rows in clusters.tsv. Restore the complete skill.")
+    return {r[0] for r in rows[1:] if not readings or r[5] == "yes"}
 
 
 def _cluster(name, item: dict) -> str:
@@ -91,14 +133,14 @@ def _cluster(name, item: dict) -> str:
     if name.endswith("_COD"):
         raise PlanError(f"In SystmOne {name} is called {name[:-4]}: leave off the _COD ending")
     known = _known_clusters()
-    if known and name not in known and not item.get("because"):
+    if name not in known and not item.get("because"):
         raise PlanError(f"{name} is not in clusters.tsv. If you know it exists in SystmOne, add \"because\" saying how you know")
     return name
 
 
 def _reading_cluster(item: dict) -> str:
     name = _cluster(item["cluster"], item)
-    if name in _known_clusters() - _known_clusters(readings=True):
+    if name not in _known_clusters(readings=True):
         raise PlanError(f"{name} is not on SystmOne's Numerics page, so it can't be asked for as a reading. Ask for it as a cluster, or look in clusters.tsv for one with 'yes' under 'reading'")
     return name
 
@@ -106,7 +148,13 @@ def _reading_cluster(item: dict) -> str:
 def _number(value) -> str:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise PlanError(f"{value!r} is not a number")
-    return str(float(value))
+    try:
+        n = float(value)
+    except OverflowError:
+        raise PlanError("Number is out of range") from None
+    if not math.isfinite(n):
+        raise PlanError("Numbers must be finite")
+    return str(n)
 
 
 # ---- dates ----------------------------------------------------------------------------------------------------------------
@@ -143,6 +191,21 @@ def _dates(item: dict, kind: int) -> Criterion:
         if not isinstance(value, list) or len(value) != 2:
             raise PlanError("between takes two dates, first and last, both counted")
         ends = [_day(v) for v in value]
+        def relative_bounds(day):
+            if day == "today":
+                return 0, 0
+            if isinstance(day, dict):
+                if "months ago" in day:
+                    n = day["months ago"]
+                    return -31 * n, -28 * n
+                return -day["days ago"], -day["days ago"]
+            return None
+
+        a, b = map(relative_bounds, value)
+        if a and b and (a[0] > b[1] or
+                        (all(isinstance(v, dict) and "months ago" in v for v in value)
+                         and value[0]["months ago"] < value[1]["months ago"])):
+            raise PlanError("between has its moving dates the wrong way round")
         if all(e.startswith("N;") for e in ends) and int(ends[0][2:]) > int(ends[1][2:]):
             raise PlanError("between has its dates the wrong way round")
         return ask(kind, 4, "~".join(ends))
@@ -169,7 +232,7 @@ def _codes(item: dict, kind: int) -> Criterion:
     system = _pick({"ctv3": "false", "snomed": "true"}, item["system"], "system")
     exact, family = item.get("exactly", []), item.get("with children", [])
     shape = r"[0-9]{6,18}" if system == "true" else r"[A-Za-z0-9.]{5}"
-    if not exact and not family:
+    if not isinstance(exact, list) or not isinstance(family, list) or (not exact and not family):
         raise PlanError("codes needs a list under 'exactly' or 'with children'")
     if not item.get("because"):
         raise PlanError("codes needs \"because\": say where the code list came from. Codes must not come from memory")
@@ -196,6 +259,10 @@ def _reading(item: dict, kind: int, about: str) -> Criterion:
 
 
 def criterion(item: dict) -> Criterion:
+    if not isinstance(item, dict):
+        raise PlanError("Each condition must be a JSON object")
+    if "because" in item:
+        _text(item["because"], "because")
     about = item.get("ask")
     if about == "cluster":
         _need(item, "name", "which", optional=("new episodes",))
@@ -246,12 +313,12 @@ def criterion(item: dict) -> Criterion:
         return _age(item, 1510)
     if about == "sex":
         _need(item, "is")
-        chosen = item["is"] if isinstance(item["is"], list) else [item["is"]]
+        chosen = _choices(item["is"], "sex")
         letters = {_pick(SEX, c, "sex") for c in chosen}
         return ask(1502, 0, "~".join(v for v in ("F", "M", "I", "U") if v in letters))
     if about == "status":
         _need(item, "is")
-        chosen = item["is"] if isinstance(item["is"], list) else [item["is"]]
+        chosen = _choices(item["is"], "status")
         return ask(1709, 2, str(sum({_pick(STATUS, c, "status") for c in chosen})))
     if about == "more than":
         _need(item, "matches")
@@ -266,7 +333,7 @@ def criterion(item: dict) -> Criterion:
 
 
 def patients(value) -> Criterion:
-    chosen = [value] if isinstance(value, str) else value
+    chosen = _choices(value, "patients")
     if chosen == ["any"]:
         return ask(1704, 2, str(ANY_PATIENT))
     return ask(1704, 2, str(sum({_pick(PATIENTS, c, "patients") for c in chosen})))
@@ -291,8 +358,12 @@ FACING = {"same day as": 0, "after": 7, "before": 6, "on or after": 9, "on or be
 
 def _joins(spec: dict, ids: dict, dated_things: bool) -> list[Join]:
     join = spec.get("join")
-    if not join:
+    if "join" not in spec:
         return []
+    if not isinstance(join, dict) or not join or any(v == [] for v in join.values()):
+        raise PlanError(f"'{spec['title']}' has an empty or invalid join")
+    if "number" in join and "in at least" not in join:
+        raise PlanError("'number' only goes with 'in at least'")
     number = join.get("number")
     asked = [k for k in join if k != "number"]
     for k in asked:
@@ -300,6 +371,7 @@ def _joins(spec: dict, ids: dict, dated_things: bool) -> list[Join]:
     out = []
 
     def child(key):
+        _text(key, "joined report key")
         if key not in ids:
             raise PlanError(f"'{spec['title']}' joins to {key!r}, which is not in the plan")
         if key == spec["key"]:
@@ -322,12 +394,17 @@ def _joins(spec: dict, ids: dict, dated_things: bool) -> list[Join]:
             raise PlanError(f"'{k}' needs two or more reports")
         if k == "in at least":
             _whole(number, "number", 2, len(members))
+            if len(members) == 2:
+                # The two-report page offers BOTH. Thresholds belong to the many-report page.
+                k = "in all"
         elif number is not None:
             raise PlanError("'number' only goes with 'in at least'")
         out += [link(child(m), HOW[k], minimum_matches=number if k == "in at least" else NONE) for m in members]
     out += [link(child(m), 1) for m in many(join.get("not in", []))]
     pair = len(many(join.get("dated", []))) == 2
     for d in many(join.get("dated", [])):
+        if not isinstance(d, dict):
+            raise PlanError("Each dated join needs a comparison object")
         if "around" in d:
             if pair:
                 raise PlanError(f"'{spec['title']}' uses 'around' beside another date comparison. Give each its own report")
@@ -389,7 +466,13 @@ def _title(value, what: str) -> str:
 
 
 def library() -> dict:
-    return json.loads(LIBRARY.read_text(encoding="utf-8")) if LIBRARY.exists() else {}
+    try:
+        data = _json(LIBRARY)
+    except (OSError, UnicodeError, ValueError) as exc:
+        raise PlanError("Cannot read registers.json. Restore the complete skill.") from exc
+    if not isinstance(data, dict) or not isinstance(data.get("registers"), dict) or not data["registers"]:
+        raise PlanError("Missing register definitions in registers.json")
+    return data
 
 
 def expand(plan: dict) -> list[dict]:
@@ -412,12 +495,26 @@ def expand(plan: dict) -> list[dict]:
 def build(plan: dict) -> RptFile:
     if not isinstance(plan, dict):
         raise PlanError("The plan must be one JSON object")
-    for name in ("question", "folder", "reports"):
+    for name in ("question", "folder"):
         if not plan.get(name):
             raise PlanError(f"The plan needs '{name}'")
-    unknown = set(plan) - {"question", "basis", "folder", "include", "reports", "assumptions", "main", "unit"}
+    unknown = set(plan) - {"question", "basis", "folder", "include", "reports", "assumptions", "main",
+                           "unit", "titles", "purpose", "sources"}
     if unknown:
         raise PlanError(f"The plan has parts nobody reads: {', '.join(sorted(unknown))}")
+    _known_clusters()
+    for name in ("question", "basis", "purpose"):
+        if name in plan:
+            _text(plan[name], name)
+    for name in ("assumptions", "sources", "include"):
+        if not isinstance(plan.get(name, []), list):
+            raise PlanError(f"{name} must be a list")
+        for entry in plan.get(name, []):
+            _text(entry, name)
+    if not isinstance(plan.get("reports"), list) or not (plan["reports"] or plan.get("include")):
+        raise PlanError("The plan needs 'reports'. Use [] only when including a ready-made register.")
+    if any(not isinstance(r, dict) for r in plan["reports"]):
+        raise PlanError("Each report must be a JSON object")
     folder = plan["folder"] if isinstance(plan["folder"], list) else [plan["folder"]]
     if not 1 <= len(folder) <= 2:
         raise PlanError("folder is a category, or a category and a sub-category")
@@ -431,11 +528,17 @@ def build(plan: dict) -> RptFile:
         # The group's number is different at every unit, so a person chooses it and no file is made.
         for r in specs:
             r["group"] = where
-    keys = [r.get("key") for r in specs]
+    keys = [_text(r.get("key"), "report key") for r in specs]
     if None in keys or len(set(keys)) != len(keys):
         raise PlanError("Every report needs its own 'key'")
+    renames = plan.get("titles", {})
+    if not isinstance(renames, dict) or set(renames) - set(keys):
+        raise PlanError("titles must map known report keys to display names")
+    for spec in specs:
+        if spec["key"] in renames:
+            spec["title"] = renames[spec["key"]]
     titles = [_title(r.get("title"), "title") for r in specs]
-    if len({t.lower() for t in titles}) != len(titles):
+    if len({t.casefold() for t in titles}) != len(titles):
         raise PlanError("Two reports have the same title, so nobody could tell them apart in SystmOne")
     # Large made-up numbers, always the same for the same plan. SystmOne gives each report its own number as it imports it.
     seed = int(hashlib.sha256(json.dumps(plan, sort_keys=True).encode()).hexdigest()[:8], 16) % 900_000
@@ -449,6 +552,8 @@ def build(plan: dict) -> RptFile:
         number = ids[spec["key"]]
         report = Report(unknown_a=NONE, report_id=number, title=spec["title"], category=folder, unknown_b=NONE, organisation_group_id=NONE,
                         end_date=rptfile.END_OF_TIME, unknown_c=NONE, version_id=number + 500, saved_at=now, saved_by_id=NONE, unknown_flag=False)
+        if not isinstance(spec.get("where", []), list):
+            raise PlanError("where must be a list of conditions")
         asked = [criterion(i) for i in spec.get("where", [])]
         if "patients" in spec:
             asked.append(patients(spec["patients"]))
@@ -464,6 +569,10 @@ def build(plan: dict) -> RptFile:
             raise PlanError(f"'{spec['title']}' has a date, 'no later', 'more than' or 'age at event' without the code or reading it is about")
         if {1004, 1007, 1105, 1109} & set(kinds) and set(clinical) & {1002, 1005, 1102, 1106}:
             raise PlanError(f"'{spec['title']}' has 'no later' beside \"which\": \"any\". SystmOne takes it only with \"latest\" or \"earliest\"")
+        for modifier, allowed in ((1109, {1107, 1108}), (1105, {1103, 1104}), (1007, {1006})):
+            if modifier in kinds and not allowed.intersection(clinical):
+                raise PlanError(f"'{spec['title']}' mixes different kinds of 'no later' conditions. "
+                                "Use the same kind on both sides or an explicit dated exclusion report.")
         joins = _joins(spec, ids, bool(clinical))
         report.criteria, report.joins = sorted(asked, key=lambda c: c.type_code), joins
         for line in report.criteria + report.joins:
@@ -486,13 +595,14 @@ def build(plan: dict) -> RptFile:
     _dates_to_pass_on(reports)
     ordered = _parents_first(reports)
     tops = {r.report_id for r in reports} - {j.joined_report_id for r in reports for j in r.joins}
-    main = plan.get("main", [])
-    main = [main] if isinstance(main, str) else main
+    main = _choices(plan["main"], "main") if "main" in plan else []
     if set(main) - set(keys):
         raise PlanError(f"'main' names reports that are not in the plan: {', '.join(sorted(set(main) - set(keys)))}")
     if len(tops) > 1 and tops - {ids[k] for k in main}:
         loose = ", ".join(r.title for r in reports if r.report_id in tops - {ids[k] for k in main})
         raise PlanError(f"These reports are not joined to anything: {loose}. Join them, or set \"main\" to the list of keys people should run")
+    if main and (len(set(main)) != len(main) or {ids[k] for k in main} != tops):
+        raise PlanError("main must list exactly the final reports, once each")
     return RptFile(SOURCE, ordered)
 
 
@@ -593,6 +703,14 @@ LOCAL = {101: "has a current repeat template", 102: "has a current repeat templa
 
 
 def say(c: Criterion) -> str:
+    """Unknown or incomplete settings must remain visible to the reviewer."""
+    try:
+        return _say_criterion(c)
+    except (IndexError, ValueError, OverflowError, KeyError):
+        return f"NOT READ: malformed criterion {c.type_code}. Inspect Report Information."
+
+
+def _say_criterion(c: Criterion) -> str:
     v = c.parameters.split("~")
     if c.type_code == GAP:
         return f"STILL TO AGREE: {v[0]}" + (f" (goes on {v[1]})" if len(v) > 1 else "")
@@ -604,11 +722,14 @@ def say(c: Criterion) -> str:
                1002: "has a reading of", 1003: "most recent reading of", 1004: "and no more recent reading of"}
     signs = {4: "between", 6: "<", 7: ">", 8: "<=", 9: ">=", 10: "of any value"}
     if c.type_code in cluster_kinds:
+        if c.operator != 2 or len(v) != 2 or v[0] not in ("true", "false") or not v[1]:
+            return f"NOT READ: cluster setting {c.type_code}, comparison {c.operator}"
         return f"{cluster_kinds[c.type_code]} {v[1]}" + (", counting only new episodes" if v[0] == "true" else "")
     if c.type_code in code_kinds and len(v) >= 3:
         lists = [(v[1], ""), (v[2], "or its children")]
         said = " or ".join(f"{x.replace(';', ', ')} {note}".strip() for x, note in lists if x)
-        return f"{code_kinds[c.type_code]} {said}" + (", counting only new episodes" if v[0] == "true" else "") + "".join(f", leaving out {x.replace(';', ', ')}{note}" for x, note in zip(v[3:5], ("", " and its children")) if x)
+        system = {"true": "SNOMED CT", "false": "CTV3"}.get(v[5], "NOT READ") if len(v) > 5 else "NOT READ"
+        return f"{code_kinds[c.type_code]} {said} ({system})" + (", counting only new episodes" if v[0] == "true" else "") + "".join(f", leaving out {x.replace(';', ', ')}{note}" for x, note in zip(v[3:5], ("", " and its children")) if x)
     if c.type_code in reading:
         thing = {str(n): k for k, n in MEASURE.items()}.get(v[1], v[1] if c.type_code > 1004 else f"SystmOne's reading number {v[1]}")
         return f"{reading[c.type_code]} {thing} {signs.get(c.operator, f'NOT READ (comparison {c.operator})')} {' and '.join(v[2:])}".rstrip()
@@ -634,7 +755,7 @@ def say(c: Criterion) -> str:
         return "status: " + ", ".join(k for k, b in STATUS.items() if int(c.parameters) & b)
     if c.type_code in LOCAL:
         return LOCAL[c.type_code]
-    return f"NOT READ: kind {c.type_code}, setting {c.operator}, {c.parameters[:80]!r}. Look at Report Information in SystmOne"
+    return f"NOT READ: kind {c.type_code}, setting {c.operator}. Look at Report Information in SystmOne"
 
 
 def say_joins(r: Report, by: dict) -> list[str]:
@@ -710,7 +831,7 @@ def read_back(file: RptFile) -> str:
     return "\n".join(out)
 
 
-CHECKS = ["   1. Right-click each report you were told to run, choose Report Information, then Expand All Joins. Check it says the same as these steps.",
+CHECKS = ["   1. Right-click each report you were told to run, choose Report Information, then Expand All Joins and Toggle All Information. Check it says the same as these steps.",
           "   2. Look at the count of each joined report, not only the last one. A whole QOF register, with no extra age or other limit on it, should be close to SystmOne's own figure.",
           "   3. Check three patients you know: one who should be in, one who shouldn't, and one on the edge.",
           "   4. Compare with a list you already trust, if there is one.",
@@ -718,7 +839,6 @@ CHECKS = ["   1. Right-click each report you were told to run, choose Report Inf
           "   Run it again just before you use it. Counts come from the copy of the data made overnight."]
 BOXES = {1: "Registered for GMS", 16: "Applied for GMS", 2: "Privately registered", 4: "Temporary residents", 64: "Walk-in patients", 8: "Registered for another service", 32: "Patients without a registration type", 512: "Registered online service user"}
 SIGNS = {0: "Equals", 4: "Between", 6: "Under", 7: "Over"}
-
 
 def _type_day(part: str) -> str:
     """How to put one end of a date test into SystmOne, in the words its Relative Date Setup window uses."""
@@ -858,75 +978,147 @@ def by_hand(file: RptFile) -> str:
     return "\n".join(out)
 
 
-def check(plan: RptFile, built: RptFile) -> tuple[str, bool]:
-    """The reports in a file, against the plan. Report by report, by title, in plain English."""
-    ours, theirs = {r.report_id: r.title for r in plan.reports}, {r.report_id: r.title for r in built.reports}
-    found, out, good = {r.title: r for r in built.reports}, [], True
-    for r in plan.reports:
-        if r.title not in found:
-            out.append(f"MISSING    {r.title}")
-            good = False
-            continue
-        b = found[r.title]
-        want, got = [say(c) for c in r.criteria] + say_joins(r, ours), [say(c) for c in b.criteria] + say_joins(b, theirs)
-        same = sorted(want) == sorted(got)
-        good &= same
-        out.append(f"{'the same ' if same else 'DIFFERENT'}  {r.title}")
-        out += [f"             the plan says: {x}" for x in want if x not in got] + [f"             the file says: {x}" for x in got if x not in want]
-    extra = len(set(found) - {r.title for r in plan.reports})
-    if extra:
-        out.append(f"({extra} other reports in the file are not in the plan)")
-    return "\n".join(out), good
+def comparison(plan, built, subset=False):
+    return compare_reports(plan, built, group=GROUP, manual={GAP, HAND},
+                           say=say, say_joins=say_joins, subset=subset)
 
 
-def main(args: list[str]) -> int:
+def check(plan: RptFile, built: RptFile, subset=False) -> tuple[str, bool]:
+    """Return the diagnostic and the structural result. See comparison() for local checks."""
+    result = comparison(plan, built, subset)
+    return result.text, result.matches
+
+
+def _description(plan, file):
+    used = {j.joined_report_id for r in file.reports for j in r.joins}
+    outputs = [r.title for r in file.reports if r.report_id not in used]
+    scope = plan.get("unit", "practice (assumed)")
+    lines = [f"Question: {plan['question']}", f"Unit: {scope}",
+             "Final reports: " + " / ".join(outputs)]
+    lines.extend(f"{key.title()}: {plan[key]}" for key in ("purpose", "basis") if key in plan)
+    lines += ["Source: " + s for s in plan.get("sources", [])]
+    lines += ["Assumed: " + a for a in plan.get("assumptions", [])]
+    lines.append("Not run. Import unverified. Check the data cut-off in Clinical Reporting.")
+    if "COPD_REG" in plan.get("include", []):
+        lines.append("The COPD register uses explicit resolution exclusions. Verify same-day cases locally.")
+    if "CURRENT_SMOKER" in plan.get("include", []):
+        lines.append("Conflicting smoking codes on the latest day may count. A later pack-year entry can remove someone.")
+    return "\n".join(lines), outputs
+
+
+def _verified_bytes(file):
+    raw = rptfile.dumps(file)
+    decoded = rptfile.loads(raw)
+    result = comparison(file, decoded)
+    if not result.matches or result.needs_review or rptfile.dumps(decoded) != raw:
+        raise PlanError("The file did not read back the same. Nothing was written")
+    return raw
+
+
+def _bundle(target, plan, file, raw, description, outputs):
+    """Stage the whole set first. Never leave yesterday's report beside a new, incomplete plan."""
+    import tempfile
+
+    target = Path(target)
+    if target.exists():
+        raise PlanError("Choose a new handover directory")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        folder = Path(tmp) / "handover"
+        folder.mkdir()
+        (folder / "plan.json").write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        for name, body in (("criteria.txt", read_back(file)), ("steps.txt", by_hand(file))):
+            (folder / name).write_text(description + "\n\n" + body + "\n", encoding="utf-8-sig")
+        if raw:
+            (folder / "report.rpt").write_bytes(raw)
+        digest = lambda path: hashlib.sha256(path.read_bytes()).hexdigest()
+        manifest = {
+            "unit": plan.get("unit", "practice (assumed)"), "final_reports": outputs,
+            "reports": len(file.reports), "joins": sum(len(r.joins) for r in file.reports),
+            "criteria": sum(len(r.criteria) for r in file.reports),
+            "definition_check": "matched" if raw else "manual steps only",
+            "import": "unverified" if raw else "no file", "run": False, "gaps": gaps(file),
+            "sources": plan.get("sources", []),
+            "catalogue_sha256": {p.name: digest(p) for p in (CLUSTERS, LIBRARY)},
+            "sha256": {p.name: digest(p) for p in sorted(folder.iterdir())}
+        }
+        (folder / "manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        folder.rename(target)
+    print(f"Written: {target} ({len(file.reports)} definitions). " +
+          ("Import unverified. Not run." if raw else "Manual steps only. No .rpt was made."))
+
+
+def _main(args):
     if args in (["-h"], ["--help"]):
         print(__doc__)
         return 0
     if args == ["--registers"]:
-        for name, r in library().get("registers", {}).items():
+        for name, r in library()["registers"].items():
             print(f"{name:14} {r['says']}")
         return 0
     if len(args) == 2 and args[0] == "--read":
-        print(read_back(rptfile.load(args[1])))
+        file = rptfile.load(args[1])
+        issues = structure_issues(file)
+        if issues:
+            print("\n".join(issues), file=sys.stderr)
+        text = read_back(file)
+        print(text)
+        if issues or "NOT READ" in text:
+            print("Unverified structure or settings. Inspect Report Information before use.", file=sys.stderr)
+            return 3
         return 0
-    if len(args) == 3 and args[0] == "--check":
-        try:
-            said, good = check(build(json.loads(Path(args[1]).read_text(encoding="utf-8-sig"))), rptfile.load(args[2]))
-        except (PlanError, rptfile.RptError, json.JSONDecodeError) as problem:
-            print(f"Not checked: {problem}", file=sys.stderr)
+    if len(args) == 3 and args[0] in ("--check", "--check-subset"):
+        result = comparison(build(_json(args[1])), rptfile.load(args[2]), args[0] == "--check-subset")
+        print(result.text)
+        if not result.matches:
+            print("The definitions could not be matched. Resolve every difference before use.")
             return 1
-        print(said + ("\n\nEverything matches the plan." if good else "\n\nPut the differences right before anyone uses these."))
-        return 0 if good else 1
+        if result.needs_review:
+            return 3
+        print("Requested definitions match. Import and clinical results remain unverified.")
+        return 0
+    if len(args) == 3 and args[0] == "--bundle":
+        plan = _json(args[1])
+        file = build(plan)
+        _bundle(args[2], plan, file, b"" if gaps(file) else _verified_bytes(file), *_description(plan, file))
+        return 0
     steps = len(args) in (2, 3) and args[0] == "--by-hand"
     if steps:
         args = args[1:]
     if len(args) not in (1, 2) or args[0].startswith("-"):
         print(__doc__)
         return 2
-    try:
-        plan = json.loads(Path(args[0]).read_text(encoding="utf-8-sig"))      # Windows editors often add a mark at the start
-        file = build(plan)
-        missing = gaps(file)
-        if missing and len(args) == 2 and not steps:
-            raise PlanError("An .rpt can't hold these, so use --by-hand: " + "; ".join(missing))
-        raw = b"" if missing else rptfile.dumps(file)
-        if raw and rptfile.dumps(rptfile.loads(raw)) != raw:
-            raise PlanError("The file did not read back the same. Nothing was written")
-    except (PlanError, rptfile.RptError, json.JSONDecodeError) as problem:
-        print(f"Not built: {problem}", file=sys.stderr)
-        return 1
-    lines = [f"Question: {plan['question']}"] + ([f"Basis: {plan['basis']}"] if plan.get("basis") else []) + [f"Assumed: {a}" for a in plan.get("assumptions", [])]
-    said = "\n".join(lines) + "\n\n" + (by_hand(file) if steps else read_back(file))
-    if steps and len(args) == 2:
-        Path(args[1]).write_text(said + "\n", encoding="utf-8-sig")      # the mark at the start lets Notepad show it properly
-        print(f"Written: {args[1]} ({len(file.reports)} reports to build)")
-        return 0
-    print(said)
+    plan = _json(args[0])
+    file = build(plan)
+    missing = gaps(file)
+    if missing and len(args) == 2 and not steps:
+        raise PlanError("An .rpt can't hold these, so use --by-hand: " + "; ".join(missing))
+    raw = b"" if missing else _verified_bytes(file)
+    description, _ = _description(plan, file)
+    said = description + "\n\n" + (by_hand(file) if steps else read_back(file))
     if len(args) == 2:
-        Path(args[1]).write_bytes(raw)
-        print(f"\nWritten: {args[1]} ({len(file.reports)} reports, {len(raw):,} bytes)")
+        target = Path(args[1])
+        if Path(args[0]).resolve() == target.resolve():
+            raise PlanError("The output would overwrite the input plan")
+        if (target.suffix.lower() == ".rpt") == steps:
+            raise PlanError("Use .rpt for report files and .txt for manual instructions")
+        if steps:
+            target.write_text(said + "\n", encoding="utf-8-sig")
+        else:
+            target.write_bytes(raw)
+            print(said)
+        print(f"Written: {target} ({len(file.reports)} reports)")
+    else:
+        print(said)
     return 0
+
+
+def main(args: list[str]) -> int:
+    try:
+        return _main(args)
+    except (ValueError, OSError, OverflowError, RecursionError) as problem:
+        print(f"Stopped: {problem}", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

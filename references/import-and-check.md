@@ -4,22 +4,22 @@
 
 | The file | What happened when we imported it |
 |---|---|
-| Written by this skill | Refused, at the one unit where we tried it |
-| Exported by SystmOne, on the same connection | Imported. Six joined reports came in with new numbers of their own, and still matched the plan line for line |
+| Earlier standalone build | Refused at the one unit tested |
+| Exported by SystmOne, on the same connection | Imported. Six joined reports came in with new numbers of their own, and matched the original English read-back |
 | Exported by SystmOne somewhere else (two files, both shared publicly for others to import) | Refused |
 
 The message each time was that reports can't be imported from a different SystmOne environment.
 
-Every export carries the address of the SystmOne server the person was connected to. On our unit, SystmOne took the files with the address it was connected to and refused the rest. So a real export can be refused too, at a unit that connects another way.
+Native exports contain an origin field. The observations above do not establish which fields the importer checks or whether HSCN versus internet access explains the difference. An address from a real export must never be copied into a generated file. Keep the builder offline. Ask TPP whether there is a supported third-party report format, validator or test environment. [TPP integration routes](https://tpp-uk.com/resources/integration-request/)
 
-**The likely reason is the network.** Some units reach SystmOne over the internet, and most practices over the NHS network (HSCN). Our unit uses the internet. The two files it refused have addresses close to each other and nothing like ours, which fits both having been exported on the NHS network. If that is right, a file exported on one network won't import on the other. We haven't tried an import on the NHS network, and we don't know whether files pass between different addresses there.
+### Reproducible acceptance test
 
-A file made by this skill didn't come from a SystmOne server, so the script writes `127.0.0.1`, which means "this computer". Don't copy a real address from somebody's export to get past the message: the check belongs to TPP, and getting round it isn't a decision for a script or an agent. TPP can say whether made files can be allowed in, and how. Ask through whoever runs SystmOne for your organisation.
+Use an authorised test setting and an empty category. First establish that a same-environment native export can be imported. Where authorised, compare an unchanged native file from the other environment, then the exact unmodified generated file. Keep these outcomes separate. Record the file SHA-256, client version, unit type, connection type, outcome and any message locally. Verify the links in the imported copy, re-export and check before any clinical use. Never publish exports, identifiers or patient lists.
 
 ## Import it
 
 1. **Clinical Reporting**, then **Import**, then choose the `.rpt` file. The name must end in `.rpt`.
-2. If SystmOne says the reports are from a different SystmOne environment, it has refused the file and nothing was added. See "If it is refused" below.
+2. If SystmOne says the reports are from a different SystmOne environment, it has refused the file and check whether anything was added before retrying. See "If it is refused" below.
 3. Otherwise it says how many reports it read. Press **Ok**.
 4. It then asks for a category. **Keep Existing Categories** leaves the set where the file says. If you choose another, it asks whether to move them there.
 5. Importing adds new copies. It doesn't replace reports with the same name, so importing twice gives you two of each.
@@ -49,9 +49,16 @@ It is easy to miss a tick. Once the reports are built, select them, press **Expo
 python scripts/s1build.py --check plan.json built.rpt
 ```
 
-It goes report by report and shows any line that differs. The export holds no patients, but it does carry details of the organisation and staff. The person can give it to you to check if their organisation is happy with that. It must not go anywhere public.
+The default check compares the complete set. Both files must have unambiguous titles, unique report IDs, valid row ownership and closed, acyclic joins. The checker resolves links inside each file and compares types, operators, parameters, target titles, offsets, units and thresholds. Reassigned IDs, audit details and changed category names are allowed. Differences in moving-date fields are surfaced even if the two descriptions read alike. A difference can require local investigation without implying a different clinical result.
 
-That export can also be imported by others whose SystmOne connects to the same server. Ask your organisation before you share one, and try it at one of the places that will use it first.
+Use `--check-subset` only when deliberately checking part of a larger export. It permits extra reports but rejects ambiguous titles and broken links. The checker can confirm that every report selects the same organisation group. Only local staff can confirm that it is the intended group. Keep exports private.
+
+| Exit | Interpretation |
+|---|---|
+| 0 | The requested definitions match. No import or patient results are certified. |
+| 1 | Invalid input, mismatched or incomplete definitions. Stop and inspect. |
+| 2 | Invalid command. |
+| 3 | Unverified local group, unexplained setting or flag. Inspect before use. |
 
 **Click out of each number or date box** before you press **Ok**. SystmOne doesn't take what was typed until you do, and it says nothing: in our tests an age of 65 was typed and the saved report said 0.
 
@@ -59,7 +66,7 @@ That export can also be imported by others whose SystmOne connects to the same s
 
 Do these every time, however the reports got there.
 
-1. **Read SystmOne's own account.** Right-click the last report, choose **Report Information**, then **Expand All Joins**. Compare it line by line with the read-back. If a line differs, stop.
+1. **Read SystmOne's own account.** Right-click the last report, choose **Report Information**, then **Expand All Joins** and **Toggle All Information**. Compare it line by line with the read-back. If a line differs, stop.
 2. **Look at the parts before the total.** Run it, then look at each joined report's count. A register should be close to the one SystmOne's own QOF report gives.
 3. **Try real people.** Open three patients you know: one who should be in, one who shouldn't, one on the edge. Report Information can run the report for the patient whose record is open, and shows which conditions they meet. Test patients are never counted, so they can't be used for this.
 4. **Compare with something you trust**: last month's list, a national report, or a colleague's search.

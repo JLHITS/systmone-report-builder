@@ -10,7 +10,7 @@ You turn a request into an **.rpt file** holding a small set of joined SystmOne 
 
 A wrong report still runs and gives a believable number, so most of the work is in getting the question right.
 
-**Tell the person about importing before they try the file.** SystmOne checks which of its servers a report file came from. A file from this skill came from none of them, so the script writes `127.0.0.1` there, which means "this computer", and at the one unit where we tried it SystmOne refused the file. Don't put in an address from somebody's export to get past the check. `references/import-and-check.md` has the detail, and what they can do instead.
+**State three separate outcomes.** The script can verify the report definitions. Only a local import proves acceptance on that unit. Only a clinical review can validate the resulting list. An earlier standalone file was refused at one hub. The cause and the behaviour at other units are unconfirmed. Never copy a server address or other origin fields to change that outcome. See `references/import-and-check.md`.
 
 ## Before you start
 
@@ -19,7 +19,7 @@ You need this whole folder where you can run Python, not just this page: the scr
 - **You were given a link.** Clone the repository, or download it as a ZIP and unpack it. If you can't reach the internet from where you run code, ask the person to download `systmone-report-builder.zip` from the repository's Releases page and attach it to the chat.
 - **You were given a ZIP or a folder.** Unpack it and work from there.
 - **You can't run Python at all.** Then you can't make the file. Never write an .rpt yourself, and never say you have made one. Do steps 1 to 3, give the person the plan as a `.json` file, and tell them that this command turns it into the .rpt on any computer with Python and this folder: `python scripts/s1build.py plan.json "name.rpt"`.
-- **You can't open web pages.** The steps still work. If a step needs a page you can't see, say what you couldn't check.
+- **You can't open web pages.** State which evidence is unavailable. Follow the national measure limits in `references/safety.md`.
 
 Save the .rpt where the person can download it, and give them the file, not a description of it.
 
@@ -36,7 +36,7 @@ Read `references/how-reports-behave.md` first: the traps are in it. Then write o
 | "currently" (smokes, takes, has) | The latest entry from the whole family, not any past entry |
 | "in the last year" | A moving 12 months, or since 1 April? |
 | "patients" | Registered for GMS (what QOF counts), or anyone with a record |
-| (nothing about where it runs) | **Take it as a GP practice's own unit, make the file, and say so.** Only if the person says PCN, hub, federation or "all our practices", ask which unit they will run it in. A hub may have no active patients of its own. There, every report has to be given the group of practices, or it finds **0** patients, and a part that should leave people out leaves out nobody. For that put `"unit": "hub"` in the plan, or `"not known"` if they mentioned one and can't be asked. Either way the group's number is different at each hub, so you get steps and no .rpt |
+| "practice", "hub" or no unit specified | Use confirmed scope. For a GP practice use `"unit": "practice"`. For PCN, federation or multiple practices, clarify where the report runs. A hub can have no registered patients and needs the same organisation group on every report including exclusions. Use `"hub"` or `"not known"` for unresolved shared scope. Supply manual steps for local selection. For an otherwise unqualified single-practice request state the practice assumption explicitly. Connection type is a separate import question. |
 | "has not had" | Never, or not since a date? |
 
 If two readings give clinically different lists and nothing in the request settles it, ask. Ask once, with your suggested reading first. For the rest, decide and say so.
@@ -45,7 +45,7 @@ If two readings give clinically different lists and nothing in the request settl
 
 - **Registers:** `references/registers.md` lists the ready-made ones. If one fits the question, use it with `include`: don't rebuild it. Some are narrower than the everyday meaning, asthma above all, and that page says what to use then.
 - **Codes:** search `references/clusters.tsv` for a national cluster. Use its short name.
-- **What is in that cluster?** If the answer matters, look, don't guess from its name. OpenCodelists shows most of them, with no sign-in: `https://www.opencodelists.org/codelist/nhsd-primary-care-domain-refsets/afib_cod/` for codes, `https://www.opencodelists.org/codelist/nhs-drug-refsets/lit_cod/` for medicines. Put the cluster's own name in place of `afib` or `lit`, in small letters. If the page isn't there, say that you couldn't see what the cluster holds, and ask the person to look at it in SystmOne.
+- **What is in that cluster?** For national non-drug refsets, start with the [NHS Primary Care Domain files](https://digital.nhs.uk/data-and-information/data-collections-and-data-sets/data-collections/primary-care-business-rules/quality-and-outcome-framework-qof-business-rules/primary-care-domain-reference-set-portal./). Record the release. Use TRUD for drug refsets. GP software may lag behind a release.  If the answer matters, look, don't guess from its name. OpenCodelists shows most of them, with no sign-in: `https://www.opencodelists.org/codelist/nhsd-primary-care-domain-refsets/afib_cod/` for codes, `https://www.opencodelists.org/codelist/nhs-drug-refsets/lit_cod/` for medicines. Put the cluster's own name in place of `afib` or `lit`, in small letters. If the page isn't there, say that you couldn't see what the cluster holds, and ask the person to look at it in SystmOne.
 - **No cluster fits?** Work down this list and stop at the first that works. Never supply a code from memory.
   1. The person's own agreed code list.
   2. SystmOne has about 2,000 more clusters than `clusters.tsv`. Ask the person to look for one under "Code in a cluster".
@@ -60,32 +60,30 @@ The format is in `references/plan-format.md`; read it before your first plan. In
 
 Read `references/joins.md` first if you compare dates between two entries, take an earliest or latest, or leave people out. Read `references/national-rules.md` first if the request names QOF, an indicator or a national scheme.
 
-### 4. Build it
+### 4. Name the reports and build the handover
 
+Use a short category for the scheme, year and condition and a numbered subcategory per purpose. Prefix each title with the clinical area, a role and a two-digit number. Use REG for a register, CF for case finding, BASE for a population, TEST for a test criterion and EX for an exclusion. For example, `DM CF01 - Raised HbA1c on separate days - clinical review`. Keep titles unique across the handover, put the important distinction first, and name thresholds, units and periods precisely. Use `titles` to rename included definitions. Keep the plan free of real patient, staff and organisation details.
+
+Set `unit` explicitly when known. Record purpose, rule and document version, assessment date or rolling window, reference-set release, sources and limitations. For a national measure, read `references/safety.md` and check the current rules. Without current evidence, label the work as a draft and do not claim national equivalence.
+
+```text
+python scripts/s1build.py --bundle plan.json handover
+python scripts/s1build.py --check handover/plan.json handover/report.rpt
 ```
-python scripts/s1build.py plan.json "COPD smokers 65 and over.rpt"
-python scripts/s1build.py --check plan.json "COPD smokers 65 and over.rpt"
-```
 
-The first writes the file and prints what each report asks. The second compares any `.rpt` with the plan, and shows any line that differs.
+Use a fresh output directory. The first command writes the plan, criteria, manual steps, manifest and, when supported, the file. Run the second only if a file was produced. On a hub, with unknown scope, an unresolved coding gap or a manual page, give the steps and explain what must be decided. Never edit the script to force an unsupported setting.
 
-Python 3.9 or later, with nothing to install. If the script refuses, it says why. Change the plan. Don't edit the script to let something through: each refusal is there because the setting has not been matched to SystmOne's own wording.
+### 5. Verify the result against the request
 
-### 5. Read it back against the question
+Read `criteria.txt` line by line against the agreed question. Compare the manual steps, every exclusion and each final report. Verify the actual .rpt on disk. Stop on any unexplained setting, non-zero check exit, missing dependency or wrong grouping. Resolve the cause before claiming a match.
 
-The script prints what each report really asks. Go through it line by line against your sentence from step 1. Then test it with three made-up patients: one who should be in, one who should be out, and one on the edge (65 today; gave up smoking last month; diagnosis resolved then coded again). If any lands in the wrong place, fix the plan.
+Use synthetic histories with expected outcomes. Include an in-case, an out-case and a boundary. Exercise the exact birthday, same-day entries, resolved then re-coded conditions, missing values, time limits and overlapping case finders where relevant. Show what a test cannot establish about the live client.
 
 ### 6. Hand it over
 
-Send the .rpt with a note a busy person will read to the end: a line or two for each point, in this order:
+Lead with the final report names, who they find and the relevant exclusions. Give the .rpt when supported and package the plan, criteria, manual steps and manifest alongside it. If renaming the file for delivery, keep its bytes identical to the manifest entry. Include the assumptions, QOF version and any local case-finding definitions. State import status, whether the report was run and the data cut-off if known. Never infer a patient count.
 
-1. **What it finds**: the one sentence, and which report to run.
-2. **What I assumed**: each choice from step 1 that could change the list. If you used a ready-made register, say that it follows QOF version 51 and that the version should be checked.
-3. **Importing it**: in SystmOne, **Clinical Reporting**, then **Import**. Say here that SystmOne may refuse it, as it did in our test, with a message about a different SystmOne environment.
-4. **If it is refused**: the same reports can be typed in. `python scripts/s1build.py --by-hand plan.json "Steps.txt"` writes the steps, ready to send. Offer them, or send them too if the person needs the list soon. If the plan has a gap or a hub's organisation group, the script can't write an .rpt and says so: then the steps are what you send.
-5. **Check before you use it**: the checks are in `references/import-and-check.md` and at the end of the steps. Give them in the note, and pick out the one that matters most here.
-
-Say plainly that it hasn't been run. Never give or guess a number of patients. If the list is for a later date, say so: ages, moving dates and new entries all change, so it should be run again just before it is used. Keep the plan file for next time, but there's no need to send it.
+Explain **Reporting → Clinical Reporting → Import** and the earlier environment refusal. If refused, the steps and original plan remain available. Give the relevant checks from `references/import-and-check.md`. Ask for local clinical review before coding, recall, treatment or exclusions. Case finding identifies records for review and cannot establish a diagnosis.
 
 ## Reading a report someone already has
 
@@ -93,7 +91,7 @@ Say plainly that it hasn't been run. Never give or guess a number of patients. I
 python scripts/s1build.py --read theirs.rpt
 ```
 
-This says in English what every report in the file asks. Lines starting `NOT READ` are settings this skill can't explain yet. Say so rather than guess. An exported file carries details of the organisation it came from, so don't publish it.
+This says in English what every report in the file asks. Lines containing `NOT READ` are settings this skill can't explain yet. Say so rather than guess. An exported file carries details of the organisation it came from, so don't publish it.
 
 ### Fixing one
 

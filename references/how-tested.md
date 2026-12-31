@@ -2,16 +2,24 @@
 
 Done in December 2026 on one live SystmOne unit in England: a hub shared by several practices, not a practice's own unit. Only report definitions and totals were looked at. No patient record was opened or changed.
 
-## Importing
+## Current offline checks
+
+The original client trials below describe the earlier release. The revised builder checks linked targets, organisation-group consistency and the raw criteria before reporting a match. It also validates the handover against the files on disk. These tests do not demonstrate import or clinical accuracy.
+
+The revised COPD register uses seven reports, so the smoking and age example now has ten. An exhaustive date-only test examines 4,096 synthetic combinations of diagnosis, administrative coding and resolution. The explicitly dated exclusions match the strict-after rule in that model. Equal dates, future entries and the administrative window still need confirmation locally.
+
+An additional comparison of 21 archived national exports found repeated titles in four files. Strict mode refuses ambiguous bindings. Criterion 302 was the most frequent unexplained setting and remains unsupported pending direct confirmation of its meaning. No native exports are distributed.
+
+## Historical import tests
 
 | Tested | Result |
 |---|---|
 | A file this skill wrote | **Refused.** SystmOne said reports can't be imported from a different SystmOne environment. See `import-and-check.md` |
 | One report exported by SystmOne on the same unit | Imported, as a second copy |
-| The COPD example's six reports, made in SystmOne's Create Report window to the same plan, exported, imported to another category, and exported again | Imported. All six matched the plan both times, and the joins in the copy pointed at the copies |
-| Two files exported by SystmOne elsewhere | **Refused**, with the same message. The server address in each was not the one we were connected to. They look as if they came from the NHS network, and our unit uses the internet |
+| The original COPD example's six reports, made in SystmOne's Create Report window to the same plan, exported, imported to another category, and exported again | Imported. All six matched the plan both times, and the joins in the copy pointed at the copies |
+| Two files exported by SystmOne elsewhere | **Refused**, with the same message. Different origin fields were observed. The cause is unconfirmed |
 
-So a file this skill wrote has never been imported. The checks below compare what it writes with files SystmOne exported. For the COPD example, all six reports in the skill's file ask the same as the six SystmOne exported.
+No standalone import has been confirmed. The six original definitions matched the earlier English comparison. One moving-date criterion had different internal calendar fields. The revised checker reports such differences.
 
 ## The file
 
@@ -97,7 +105,7 @@ Each of these gave a believable report that was wrong. They show where to look w
 
 ## The registers
 
-Every ready-made register was compared with the way SystmOne's own QOF v51 reports do it, condition by condition. They follow the same rules. SystmOne's own reports count to the end of the payment year, and ours count to today, so the two can differ by a few people.
+The original definitions were reviewed against the QOF v51 reports. A comparison of conditions does not establish patient-level equivalence. SystmOne's own reports count to the end of the payment year, and ours count to today, so the two can differ by a few people.
 
 ## Not tested
 

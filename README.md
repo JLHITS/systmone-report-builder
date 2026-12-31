@@ -11,19 +11,19 @@ Read https://github.com/JLHITS/systmone-report-builder and follow its SKILL.md.
 Make me a SystmOne .rpt file for: <the report you need>
 ```
 
-For example:
+For a request like this one
 
 > "All patients on the QOF COPD register who currently smoke and are over 65"
 
-becomes one `.rpt` file with six joined reports in it, and a plain-English account of exactly what each one asks. The skill writes the file itself. It doesn't need SystmOne, and never opens or controls it.
+the agent produces a file with ten linked definitions, plus the reviewed plan, English criteria, manual steps and a manifest. The two COPD paths each check the date of resolution. The skill runs locally with Python and does not connect to SystmOne.
 
-**One thing isn't solved: importing.** The six reports in the file ask exactly what the same six ask when SystmOne exports them. But SystmOne also checks which of its servers a file came from, and at the one unit where we tried it, it refused a file made by this skill. We don't fake that field. Whether made files can be allowed in is a question for TPP. See [importing and checking](references/import-and-check.md).
+**Import is unverified.** An earlier generated file was refused at one hub. A six-report file exported by SystmOne itself was accepted there. Whether a standalone file is accepted in another environment remains open. No source address is copied from a real export. See [importing and checking](references/import-and-check.md).
 
-**Not made, approved or supported by TPP or NHS England.** SystmOne is a trademark of TPP. Check every report before you use it: see [safety and limits](references/safety.md).
+This is an independent tool. TPP and NHS England have not endorsed it. SystmOne is a trademark of TPP. Before clinical use, review [safety and limits](references/safety.md).
 
 ## Why not just ask a chatbot?
 
-Because a report that is slightly wrong looks the same as one that is right. Here the model only writes a **plan**, in words you can read. Fixed code checks the plan, refuses anything it isn't sure of, writes the file, and reads it back in English. Codes and cluster names are looked up, never remembered.
+Because a report that is slightly wrong looks the same as one that is right. Here the model only writes a **plan**, in words you can read. Python checks the structure, rejects unsupported combinations and reads the file back in English. The agent must verify its sources and a clinician must check the cohort locally.
 
 ## Which assistant are you using?
 
@@ -38,7 +38,7 @@ The assistant has to be able to run Python, because a script makes the file. Som
 
 To keep it in Claude Code, copy the folder to `~/.claude/skills/systmone-report-builder`. In Gemini CLI, run `gemini skills install https://github.com/JLHITS/systmone-report-builder`.
 
-These steps come from each company's own help pages, read in December 2026, and menus change. We have only tried the skill with Claude.
+Menus change. The original agent trials used Claude. A separate Codex review exercised the builder, examples and regression tests.
 
 If an assistant hands you a file without having run the script, don't use it.
 
@@ -47,6 +47,7 @@ If an assistant hands you a file without having run the script, don't use it.
 Python 3.9 or later. Nothing to install.
 
 ```
+python scripts/s1build.py --bundle examples/copd-smokers-65-and-over.json handover
 python scripts/s1build.py examples/copd-smokers-65-and-over.json "COPD smokers.rpt"
 python scripts/s1build.py --read "COPD smokers.rpt"
 python scripts/s1build.py --check examples/copd-smokers-65-and-over.json "COPD smokers.rpt"
@@ -54,7 +55,7 @@ python scripts/s1build.py --registers
 python scripts/s1build.py --by-hand examples/copd-smokers-65-and-over.json
 ```
 
-The first line makes the file. `--read` says what any `.rpt` asks, including ones you have been sent. `--check` compares any `.rpt` with a plan, and shows any line that differs. `--by-hand` writes the same reports as steps to type into SystmOne, for when a file can't be imported.
+The first line creates a complete handover in a new folder. The second creates just the report file. Strict `--check` compares the entire file, including the linked targets. Use `--check-subset` only to allow unrelated reports in the same export. `--read` says what any `.rpt` asks, including ones you have been sent. `--check` compares any `.rpt` with a plan, and shows any line that differs. `--by-hand` writes the same reports as steps to type into SystmOne, for when a file can't be imported.
 
 ## What's here
 
@@ -73,16 +74,18 @@ The first line makes the file. `--read` says what any `.rpt` asks, including one
 
 ## Before you share a file
 
-An `.rpt` **exported from SystmOne** identifies the organisation and staff it came from. Don't attach one to an issue. Files made by this skill don't carry any of that.
+A native export can identify organisations and staff. Keep exports private. Titles and category names come from your plan, so keep them free of identifiable details.
 
 ## Helping
 
 Issues and pull requests are welcome, above all: a report that gave the wrong people, a setting the read-back calls `NOT READ`, or a rule that has changed. Say what SystmOne's Report Information window shows. Never include patient details, real exports or text copied from SystmOne's help.
 
-Run the tests with `python -m unittest discover tests`. They are in the repository, not in the ZIP.
+Run `python -m unittest discover tests` in the repository. For a trusted release created from this checkout, run `python tests/check_release.py systmone-report-builder.zip` to compare every packaged file and test every example from a fresh directory.
+
+To check membership changes between [NHS Primary Care Domain releases](https://digital.nhs.uk/data-and-information/data-collections-and-data-sets/data-collections/primary-care-business-rules/quality-and-outcome-framework-qof-business-rules/primary-care-domain-reference-set-portal./), download the content tables, keep IDs as text and run `python scripts/audit_refsets.py previous.txt current.txt`. This compares code sets and reports additions and removals by cluster. Check missing and drug lists separately. Keep local exports and clinical material out of the repository.
 
 ## Licence and sources
 
 The code and text are under the [MIT licence](LICENSE).
 
-Cluster names, descriptions and register rules contain information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/). They come from the [QOF business rules v51](https://digital.nhs.uk/data-and-information/data-collections-and-data-sets/data-collections/quality-and-outcomes-framework-qof/business-rules/quality-and-outcomes-framework-qof-business-rules-v51-2026).
+Cluster names, descriptions and register rules contain information from NHS England, licenced under the current version of the [Open Government Licence](https://www.nationalarchives.gov.uk/doc/open-government-licence/). They come from the [QOF business rules v51](https://digital.nhs.uk/data-and-information/data-collections-and-data-sets/data-collections/primary-care-business-rules/business-rules/quality-and-outcomes-framework-qof-business-rules-v51-2026).

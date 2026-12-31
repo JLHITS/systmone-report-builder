@@ -119,8 +119,11 @@ class Files(unittest.TestCase):
 
 def made(join, where=None):
     """The joins of a report with an item of its own and two others to join to."""
-    return s1build.build({"question": "q", "folder": "f", "main": ["a", "b", "c"], "reports": [
-        {"key": "a", "title": "A", "where": where or [CODE], "join": join}, {"key": "b", "title": "B", "where": [CODE]}, {"key": "c", "title": "C", "where": [CODE]}]}).reports[0].joins
+    parts = [{"key": "a", "title": "A", "where": where or [CODE], "join": join},
+             {"key": "b", "title": "B", "where": [CODE]}]
+    if '"c"' in json.dumps(join):
+        parts.append({"key": "c", "title": "C", "where": [CODE]})
+    return s1build.build({"question": "q", "folder": "f", "reports": parts}).reports[0].joins
 
 
 class Meaning(unittest.TestCase):
@@ -144,7 +147,7 @@ class Meaning(unittest.TestCase):
 
     def test_joins(self):
         self.assertEqual([j.kind for j in made({"in all": ["b"], "not in": ["c"]})], [0, 1])
-        self.assertEqual([(j.kind, j.minimum_matches) for j in made({"in at least": ["b", "c"], "number": 2})], [(7, 2), (7, 2)])
+        self.assertEqual([(j.kind, j.minimum_matches) for j in made({"in at least": ["b", "c"], "number": 2})], [(0, s1build.NONE), (0, s1build.NONE)])
         window = made({"dated": {"around": "b", "days before": 93, "days after": 186}})[0]
         self.assertEqual((window.date_operator, window.offset_1, window.offset_2, window.offset_1_unit, window.offset_2_unit), (4, -186, 93, 2, 2))
         self.assertEqual((made({"dated": {"after": "b"}})[0].date_operator, made({"dated": {"before": "b"}})[0].date_operator), (6, 7))

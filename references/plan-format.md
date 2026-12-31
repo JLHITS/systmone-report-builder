@@ -37,7 +37,7 @@ A plan is one JSON file. It says what you want in words the builder knows. If th
 }
 ```
 
-The file this makes holds six reports: the answer, and the five it is built from.
+This example has ten reports including the two explicit resolution exclusions.
 
 ## 2. The top level
 
@@ -45,12 +45,15 @@ The file this makes holds six reports: the answer, and the five it is built from
 |---|---|---|
 | `question` | Yes | One sentence saying who should be in the list |
 | `folder` | Yes | The SystmOne category, or a category and a sub-category. If the person doesn't say, use `["Report builder", "<the condition>"]` |
-| `reports` | Yes | Your own reports, the final one first |
+| `reports` | Yes | Your own reports, the final one first. Use `[]` for a standalone included register |
 | `include` | | Ready-made registers from `registers.md`. Join to them by the same name |
 | `assumptions` | | Every choice you made that the person didn't state |
 | `unit` | | `"practice"` (the default); `"hub"`, for a hub or PCN unit that reports on its member practices; or `"not known"`, when they mentioned a hub or PCN and can't be asked. `"hub"` puts the organisation group on every report, the ready-made registers included. The person picks the group, so you get steps and no .rpt. `"not known"` gives one set of steps with those lines marked, and no .rpt either. If nobody mentioned a hub, leave `unit` out |
 | `basis` | | The rule document and version you followed |
-| `main` | | Only when there is more than one final report: the list of their keys |
+| `main` | | When several outputs exist, list exactly the final keys once each. Omit for a single output. |
+| `titles` | | Map known keys to unique display titles, including `DM_REG` or `COPD_REG.admin`. References keep their original keys. |
+| `purpose` | | Plain-language intended use, for example local review at run date. |
+| `sources` | | List of strings with source URL, issue date, document version, reference-set release and checks performed. |
 
 ## 3. Each report
 
@@ -67,6 +70,8 @@ Put `"patients": "gms"` on **every** report when you follow QOF, including the p
 Each report can ask about **one** clinical thing: one cluster, one code list, one reading or blood pressure. Anything else about that same thing (its date, how many, no later code) goes in the same report. A second clinical thing needs a second report and a join.
 
 ## 4. Everything a report can ask
+
+Use a complete catalogue. Empty selections, blank evidence, duplicate JSON fields and reversed rolling ranges cause a refusal. The script validates format and known names. The reviewer must still verify provenance and code membership.
 
 ### Clusters and codes
 
@@ -111,6 +116,7 @@ If `clusters.tsv` has none for the medicine, use `by hand`:
 - `is` can be `under`, `over`, `at most`, `at least`, `between` (two values) or `any` (no value).
 - `measurement` knows `height`, `weight` and `bmi`.
 - A reading needs a cluster with `yes` under `reading` in `clusters.tsv`. SystmOne's Numerics page doesn't offer the others.
+- Match a cluster to a cluster, a code list to a code list and a numeric cluster to a numeric cluster. Use explicit date joins for different kinds.
 - `no later cluster`, `no later codes` and `no later reading` go with `latest` (or `earliest` for codes), never with `any`.
 - For any blood pressure at all, ask for the cluster `BP`. It includes home readings, and the few entries that have a code but no figures.
 - **"Has had the test"**: use `reading` with `"is": "any"`, so that an entry with no result doesn't count as tested. Use `cluster` if a declined or unsuccessful entry should count, or if the test has no number.
@@ -172,6 +178,8 @@ Use `to agree` when there is no cluster and no agreed code list. `page` is where
 "join": {"dated": [{"on or after": "invite 1"}, {"on or before": "diagnosis", "days": 93}]}
 "join": {"compare": {"first": "resolved", "is": "after", "second": "diagnosis"}}
 ```
+
+Two of two is built as both. Use a minimum-match threshold for three or more joined reports.
 
 One report takes one join, two joins, or three or more **of the same kind**. Two can be `in all` with `not in`, or two `dated`. `compare` sets two reports' dates against each other. `joins.md` has the table and explains each one.
 

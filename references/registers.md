@@ -1,6 +1,6 @@
 # Ready-made registers
 
-Each one follows the national QOF rules, version 51 (2026/27). Put the name in the plan's `include` list, then join to it by the same name. To see exactly what one asks, build a plan that includes it and read the read-back.
+These definitions model QOF v51 (2026/27) at the run date. Verify local equivalence before use. Put the name in the plan's `include` list, then join to it by the same name. To see exactly what one asks, build a plan that includes it and read the read-back.
 
 | Name | Who is in it |
 |---|---|
@@ -35,10 +35,10 @@ All of them count people registered for GMS. If you need another registration ty
 
 Two things to say when you use them:
 
-- `COPD_REG` follows the rule, so someone can be on it from a COPD administrative code in the last two years (`COPDPROC`), with no diagnosis code.
+- `COPD_REG` uses separate exclusions for resolutions on or after the latest eligible code. This date logic passed synthetic tests. Verify same-day entries and future-dated codes locally. Someone can be on it from a COPD administrative code in the last two years (`COPDPROC`), with no diagnosis code.
 - `CURRENT_SMOKER` counts someone who has "smoker" and "ex-smoker" recorded on the same latest day.
 
-**Who `CURRENT_SMOKER` can miss.** It goes by the latest smoking entry of any kind, as SystmOne's own reports do. Pack-years entries ("Cigarette pack-years", and the calculated number of pack years) are smoking entries but don't say "smoker": they are in `SMOK` and not in `LSMOK` (OpenCodelists, version of 30 June 2026). So someone coded as a smoker, whose pack-years were added on a later day, drops off. Say so when missing a smoker would matter, and offer a second list for a person to look through:
+**Who `CURRENT_SMOKER` can miss.** It goes by the latest smoking entry of any kind, as SystmOne's own reports do. Pack-years entries ("Cigarette pack-years", and the calculated number of pack years) are smoking entries but don't say "smoker": they are in `SMOK` and not in `LSMOK` ([NHS Primary Care Domain files, 8 December 2026](https://digital.nhs.uk/data-and-information/data-collections-and-data-sets/data-collections/primary-care-business-rules/quality-and-outcome-framework-qof-business-rules/primary-care-domain-reference-set-portal./)). So someone coded as a smoker, whose pack-years were added on a later day, drops off. Say so when missing a smoker would matter, and offer a second list for a person to look through:
 
 1. most recent `LSMOK`, with no more recent `EXSMOK`;
 2. in that, and not in `CURRENT_SMOKER`.
