@@ -136,6 +136,10 @@ Each of these gave a believable report that was wrong. They show where to look w
 
 The original definitions were reviewed against the QOF v51 reports. A comparison of conditions does not establish patient-level equivalence. SystmOne's own reports count to the end of the payment year, and ours count to today, so the two can differ by a few people.
 
+Version 1.6 added 13, which completes the v51 set. `tests/test_registers.py` holds the national rule for all 34, written again from the rule documents, and compares it with each definition on thousands of made-up patients whose dates, ages and results sit at the cut-offs. Each definition was then changed on purpose, one small part at a time. Every change that alters who is found was noticed. All 34 agree with the rules, but for the one case `registers.md` gives under `NDH_REG`.
+
+That tests the logic as we understand SystmOne to work. The 13 new ones haven't been imported, run or counted in SystmOne.
+
 ## Not tested
 
 - Importing a file straight from version 1.4, with nothing corrected afterwards.
@@ -148,4 +152,5 @@ The original definitions were reviewed against the QOF v51 reports. A comparison
 - The counts of a report that takes an earliest or latest from another. It saved and ran, but SystmOne doesn't allow the organisation group on one, so at the hub it could only count 0.
 - The way round for "the earliest of either" was checked by logic, on 200,000 made-up histories, and not in SystmOne.
 - Anything the options page marks "by hand".
+- The 13 registers added in version 1.6, and what the two combined ethnicity clusters hold.
 - How "more than so many" counts issues of a medicine, batches of repeat dispensing above all.

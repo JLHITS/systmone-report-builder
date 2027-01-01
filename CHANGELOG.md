@@ -1,5 +1,14 @@
 # Changes
 
+## 1.6
+
+- **Every QOF v51 register is now ready-made.** Added 13: cardiovascular disease, cholesterol (two), cervical screening, non-diabetic hyperglycaemia, obesity (two), smoking (two) and the four vaccination groups. The 21 already here are unchanged.
+- Checked on 1 January 2027: v51 (2026/27) is still the newest version NHS England lists. All 347 clusters in it are here, with the same reference sets as the release of 8 December 2026. Three descriptions were brought into line.
+- A new test holds the national rule for every register, written again from the rule documents, and compares the two on made-up patients.
+- Some registers come with a line about what to check. The handover repeats it.
+- The new registers haven't been run in SystmOne. Check the obesity ones first: they use SystmOne's combined ethnicity clusters, whose contents NHS England doesn't publish.
+- What the other reports ask, how files are written and the import settings are the same as in 1.5.
+
 ## 1.5
 
 - Added optional search and review of published OpenCodelists CTV3 lists. An agreed version or subset can resolve a named gap in a new plan. Every code is matched exactly and the source, date and CSV digest travel with the plan.
